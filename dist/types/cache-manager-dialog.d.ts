@@ -101,6 +101,7 @@ export interface CacheEmbeddingHost {
     embed(keys: readonly string[], options: {
         format: CacheEmbedFormat;
         release: boolean;
+        signal?: AbortSignal;
     }): Promise<CacheEmbedOutcome>;
 }
 export interface CacheManagerDialogOptions {

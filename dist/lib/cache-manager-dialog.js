@@ -72,17 +72,21 @@ export function createCacheManagerDialog(options) {
     let confirming = false;
     let embedFormat = 'embedded-file';
     let busy = false;
+    let embeddingController;
     let status = '';
     let result = '';
     let generation = 0;
     let disposed = false;
     const root = document.createElement('section');
+    // Editor hosts often absolutely position their entire app, leaving body with no height.
+    // A body-mounted manager must use the viewport; stage-mounted managers use their mount.
+    const viewport = mount === document.body || mount === document.documentElement;
     root.setAttribute(rootAttribute, 'true');
     root.setAttribute('data-color-scheme', options.colorScheme ?? 'auto');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.style.cssText =
-        'position:absolute;inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.6);font-family:sans-serif;';
+        `position:${viewport ? 'fixed' : 'absolute'};inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.6);font-family:sans-serif;`;
     root.style.display = 'none';
     const style = document.createElement('style');
     style.textContent = styleSheet;
@@ -129,7 +133,7 @@ export function createCacheManagerDialog(options) {
     panel.append(header, notice, filters, summary, selectionBar, tableBox, resultLine, statusLine);
     root.append(style, panel);
     const previousMountPosition = mount.style.position;
-    if (previousMountPosition === '' || previousMountPosition === 'static')
+    if (!viewport && (previousMountPosition === '' || previousMountPosition === 'static'))
         mount.style.position = 'relative';
     mount.appendChild(root);
     function element(tag, text = '') {
@@ -238,12 +242,16 @@ export function createCacheManagerDialog(options) {
         const { keys } = embeddable();
         if (!embedding || !keys.length)
             return;
+        const controller = new AbortController();
+        embeddingController = controller;
         busy = true;
         confirming = false;
         status = '';
         render();
         try {
-            const done = await embedding.embed(keys, { format: embedFormat, release });
+            const done = await embedding.embed(keys, { format: embedFormat, release, signal: controller.signal });
+            if (controller.signal.aborted || disposed)
+                return;
             const text = textFor(locales, locale);
             result = fill(text.embedResult, { embedded: String(done.embedded), requested: String(keys.length) });
             if (done.skipped.length) {
@@ -270,12 +278,17 @@ export function createCacheManagerDialog(options) {
             selected = new Set();
         }
         catch (error) {
-            fail(error);
+            if (!controller.signal.aborted && !disposed)
+                fail(error);
         }
         finally {
-            busy = false;
+            if (embeddingController === controller) {
+                embeddingController = undefined;
+                busy = false;
+            }
         }
-        await reload();
+        if (!controller.signal.aborted)
+            await reload();
     }
     function renderEmbedding(text) {
         if (!options.embedding)
@@ -417,6 +430,12 @@ export function createCacheManagerDialog(options) {
     function render() {
         if (disposed)
             return;
+        const active = document.activeElement;
+        const focusAttribute = active && root.contains(active) ? ['data-cache-select', 'data-cache-sort', 'data-cache-select-shown',
+            'data-cache-select-all', 'data-cache-clear', 'data-cache-release', 'data-cache-confirm',
+            'data-cache-embed-format', 'data-cache-embed', 'data-cache-embed-release']
+            .find(attribute => active.hasAttribute(attribute)) : undefined;
+        const focusValue = focusAttribute ? active?.getAttribute(focusAttribute) : undefined;
         const text = textFor(locales, locale);
         heading.textContent = text.title;
         closeButton.textContent = text.close;
@@ -475,6 +494,13 @@ export function createCacheManagerDialog(options) {
         renderTable(text, shown);
         resultLine.textContent = result;
         statusLine.textContent = status;
+        // Table rows and selection actions are replaced on render. Keep keyboard focus on the
+        // equivalent control, or the search field if that action is no longer available.
+        if (focusAttribute) {
+            const replacement = [...root.querySelectorAll(`[${focusAttribute}]`)]
+                .find(control => control.getAttribute(focusAttribute) === focusValue && !control.disabled);
+            (replacement ?? searchInput).focus({ preventScroll: true });
+        }
     }
     searchInput.addEventListener('input', () => {
         query = { ...query, text: searchInput.value };
@@ -501,12 +527,28 @@ export function createCacheManagerDialog(options) {
     });
     closeButton.addEventListener('click', () => hide());
     root.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape')
+        const keyboard = event;
+        if (keyboard.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
             hide();
+        }
+        else if (keyboard.key === 'Tab') {
+            const controls = [...root.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled])')];
+            const next = keyboard.shiftKey ? controls.at(-1) : controls[0];
+            const boundary = keyboard.shiftKey ? controls[0] : controls.at(-1);
+            if (next && (document.activeElement === boundary || !root.contains(document.activeElement))) {
+                event.preventDefault();
+                next.focus({ preventScroll: true });
+            }
+        }
     });
     function hide() {
         if (disposed)
             return;
+        embeddingController?.abort();
+        embeddingController = undefined;
+        busy = false;
         confirming = false;
         root.style.display = 'none';
     }
@@ -528,6 +570,9 @@ export function createCacheManagerDialog(options) {
         },
         async show(nextLocale) {
             ensureActive();
+            embeddingController?.abort();
+            embeddingController = undefined;
+            busy = false;
             if (nextLocale !== undefined)
                 locale = nextLocale;
             status = '';
@@ -555,9 +600,10 @@ export function createCacheManagerDialog(options) {
             if (disposed)
                 return;
             disposed = true;
+            embeddingController?.abort();
             generation++;
             root.remove();
-            if (previousMountPosition === '' || previousMountPosition === 'static')
+            if (!viewport && (previousMountPosition === '' || previousMountPosition === 'static'))
                 mount.style.position = previousMountPosition;
         }
     });
