@@ -176,7 +176,7 @@ describe('cache manager dialog', () => {
     format.dispatch('change');
     find(root, 'data-cache-embed-release')[0]!.click();
     await vi.waitFor(() => expect(text(root)).toContain('Embedded 1 of 2 into the open project.'));
-    expect(embed).toHaveBeenCalledWith([cat, pop], {format: 'embedded-data', release: true});
+    expect(embed).toHaveBeenCalledWith([cat, pop], {format: 'embedded-data', release: true, signal: expect.any(AbortSignal)});
     expect(text(root)).toContain('1 could not be embedded: the project data no longer matches the digest.');
     expect(text(root)).toContain('released once the project is saved');
     const listings = listAssets.mock.calls.length;
@@ -196,5 +196,27 @@ describe('cache manager dialog', () => {
     find(unsaved.root, 'data-cache-select-all')[0]!.click();
     expect(find(unsaved.root, 'data-cache-embed')).toEqual([]);
     expect(find(unsaved.root, 'data-cache-embed-others')[0]!.textContent).toContain('3件は別の作品');
+  });
+
+  it('cancels an in-flight embedding when closed and ignores its late result after reopening', async () => {
+    let finish!: (value: {embedded: number; skipped: []}) => void;
+    const pending = new Promise<{embedded: number; skipped: []}>(resolve => { finish = resolve; });
+    let signal: AbortSignal | undefined;
+    const embed = vi.fn(async (_keys: readonly string[], options: {signal?: AbortSignal}) => {
+      signal = options.signal;
+      return pending;
+    });
+    const {dialog, root, listAssets} = open({embedding: {currentBucket: () => one, embed}});
+    await dialog.show('en');
+    find(root, 'data-cache-select', rows[0]!.id)[0]!.dispatch('change');
+    find(root, 'data-cache-embed')[0]!.click();
+    expect(signal?.aborted).toBe(false);
+    dialog.hide();
+    expect(signal?.aborted).toBe(true);
+    await dialog.show('en');
+    finish({embedded: 1, skipped: []});
+    await vi.waitFor(() => expect(embed.mock.settledResults[0]?.type).toBe('fulfilled'));
+    expect(listAssets).toHaveBeenCalledTimes(2);
+    expect(text(root)).not.toContain('Embedded 1');
   });
 });
