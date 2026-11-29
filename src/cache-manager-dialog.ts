@@ -222,6 +222,8 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
   let status = '';
   let result = '';
   let generation = 0;
+  // Storage operations may finish after the dialog closes or is shown for another project.
+  let presentation = 0;
   let disposed = false;
 
   const root = document.createElement('section');
@@ -352,12 +354,14 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
   async function releaseSelected(): Promise<void> {
     const claims = cacheClaimsFor(rows, selected);
     if (!claims.length) return;
+    const shown = presentation;
     busy = true;
     confirming = false;
     status = '';
     render();
     try {
       const done = await options.onRelease(claims);
+      if (disposed || shown !== presentation) return;
       const text = textFor(locales, locale);
       result = fill(text.releaseResult, {
         released: String(done.released),
@@ -369,9 +373,10 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
         result += ` ${fill(text.releaseStale, {missing: String(claims.length - done.released)})}`;
       selected = new Set();
     } catch (error) {
+      if (disposed || shown !== presentation) return;
       fail(error);
     } finally {
-      busy = false;
+      if (shown === presentation) busy = false;
     }
     await reload();
   }
@@ -389,6 +394,8 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
     const {keys} = embeddable();
     if (!embedding || !keys.length) return;
     const controller = new AbortController();
+    const shown = presentation;
+    const isCurrent = () => !disposed && shown === presentation && !controller.signal.aborted;
     embeddingController = controller;
     busy = true;
     confirming = false;
@@ -396,7 +403,7 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
     render();
     try {
       const done = await embedding.embed(keys, {format: embedFormat, release, signal: controller.signal});
-      if (controller.signal.aborted || disposed) return;
+      if (!isCurrent()) return;
       const text = textFor(locales, locale);
       result = fill(text.embedResult, {embedded: String(done.embedded), requested: String(keys.length)});
       if (done.skipped.length) {
@@ -407,7 +414,7 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
         result += ` ${text.embedReleasePending}`;
         void done.released.then(
           async (outcome) => {
-            if (disposed) return;
+            if (!isCurrent()) return;
             const later = textFor(locales, locale);
             result = fill(later.embedReleaseResult, {
               released: String(outcome.released),
@@ -417,20 +424,20 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
             await reload();
           },
           (error: unknown) => {
-            if (!disposed) fail(error);
+            if (isCurrent()) fail(error);
           }
         );
       }
       selected = new Set();
     } catch (error) {
-      if (!controller.signal.aborted && !disposed) fail(error);
+      if (isCurrent()) fail(error);
     } finally {
       if (embeddingController === controller) {
         embeddingController = undefined;
         busy = false;
       }
     }
-    if (!controller.signal.aborted) await reload();
+    if (isCurrent()) await reload();
   }
 
   function renderEmbedding(text: CacheManagerLocaleText): void {
@@ -718,6 +725,7 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
 
   function hide(): void {
     if (disposed) return;
+    presentation++;
     embeddingController?.abort();
     embeddingController = undefined;
     busy = false;
@@ -744,6 +752,7 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
     },
     async show(nextLocale?: string) {
       ensureActive();
+      presentation++;
       embeddingController?.abort();
       embeddingController = undefined;
       busy = false;
