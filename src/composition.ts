@@ -37,6 +37,7 @@ export {createExtensionCacheDialog} from './extension-cache-dialog.js';
 export {createCacheManagerDialog} from './cache-manager-dialog.js';
 export type {
   CacheEmbedFormat,
+  CacheEmbedDiagnostic,
   CacheEmbeddingHost,
   CacheEmbedOutcome,
   CacheEmbedSkipReason,

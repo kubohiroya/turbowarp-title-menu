@@ -56,6 +56,47 @@ function open(overrides: Partial<CacheManagerDialogOptions> = {}) {
 }
 
 describe('cache manager dialog', () => {
+  it.each(['en', 'ja'])('shows compressed and original sizes separately in %s without adding shared rows twice', async locale => {
+    const {dialog, root} = open();
+    await dialog.show(locale);
+    expect(find(root, 'data-cache-compressed-size', rows[0]!.id)[0]!.textContent).toContain('1000 B');
+    expect(find(root, 'data-cache-original-size', rows[0]!.id)[0]!.textContent).toContain('300 B');
+    expect(find(root, 'data-cache-original-size')).toHaveLength(3);
+    expect(find(root, 'data-cache-summary')[0]!.textContent).toContain('1200 B');
+    expect(text(root)).toContain(locale === 'ja' ? '元の容量' : 'Original');
+  });
+
+  it.each(['en', 'ja'])('explains each embedding format and offline limits before applying in %s', async locale => {
+    const embed = vi.fn(async () => ({embedded: 0, skipped: []}));
+    const {dialog, root} = open({embedding: {currentBucket: () => one, embed}});
+    await dialog.show(locale);
+    find(root, 'data-cache-select', rows[0]!.id)[0]!.dispatch('change');
+    expect(find(root, 'data-cache-embed-compatibility', 'embedded-file')[0]!.textContent).toContain('SB3');
+    expect(find(root, 'data-cache-embed-offline')[0]!.textContent).toContain(locale === 'ja' ? 'オフライン動作を保証' : 'does not guarantee offline');
+    const format = find(root, 'data-cache-embed-format')[0]!;
+    format.value = 'embedded-data';
+    format.dispatch('change');
+    expect(find(root, 'data-cache-embed-compatibility', 'embedded-data')[0]!.textContent).toContain(locale === 'ja' ? '標準TurboWarp' : 'Standard TurboWarp');
+    expect(embed).not.toHaveBeenCalled();
+  });
+
+  it.each(['en', 'ja'])('reports missing, corrupt and unavailable cache copies with the verified fallback in %s', async locale => {
+    const embed = vi.fn(async () => ({embedded: 1, skipped: [], diagnostics: [
+      {key: cat, reason: 'missing' as const, source: 'project' as const},
+      {key: pop, reason: 'corrupt' as const, source: 'project' as const},
+      {key: 'c'.repeat(64), reason: 'unavailable' as const, source: 'none' as const}
+    ]}));
+    const {dialog, root} = open({embedding: {currentBucket: () => one, embed}});
+    await dialog.show(locale);
+    find(root, 'data-cache-select', rows[0]!.id)[0]!.dispatch('change');
+    find(root, 'data-cache-embed')[0]!.click();
+    await vi.waitFor(() => expect(text(root)).toContain(locale === 'ja' ? 'キャッシュが消失' : 'cached copy missing'));
+    expect(text(root)).toContain(locale === 'ja' ? 'キャッシュが破損' : 'cached copy corrupt');
+    expect(text(root)).toContain(locale === 'ja' ? 'ストレージを読み取れません' : 'cache storage unavailable');
+    expect(text(root)).toContain(locale === 'ja' ? 'SHA-256を照合した作品内コピー' : 'project copy after verifying its SHA-256');
+    expect(text(root)).toContain(locale === 'ja' ? 'この対象は埋め込んでいません' : 'nothing embedded for these entries');
+  });
+
   it('lists every use, newest first, with totals that count a shared copy once', async () => {
     const {dialog, root} = open();
     await dialog.show('en');

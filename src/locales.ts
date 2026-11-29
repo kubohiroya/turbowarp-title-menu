@@ -182,6 +182,16 @@ export const cacheManagerLocales: Readonly<Record<SupportedLocale, CacheManagerL
     sharedBy: 'used by {uses} projects',
     redacted: 'Address shortened: credentials or a query were removed',
     digest: 'SHA-256 {key}',
+    compressedSize: 'Stored (compressed): {bytes}',
+    originalSize: 'Original: {bytes}',
+    embedCompatibility: {
+      'embedded-file': 'Ordinary costumes, backdrops and sounds remain standard SB3 files. DSL documents and extension-owned data still need a compatible TurboWarp Plus reader and their owning extension.',
+      'embedded-data': 'Data inside project.json needs a compatible TurboWarp Plus reader. Standard TurboWarp cannot read these selected assets directly.'
+    },
+    embedOffline: 'Embedding includes only the selected data. It does not guarantee offline operation of DSL documents, extensions, external services or other remote references.',
+    embedDiagnostics: '{count} cache reads: {reason}. {source}.',
+    embedDiagnosticReasons: {missing: 'cached copy missing', corrupt: 'cached copy corrupt', unavailable: 'cache storage unavailable'},
+    embedDiagnosticSources: {project: 'Used the project copy after verifying its SHA-256', none: 'No matching project copy; nothing embedded for these entries'},
     embedNotice:
       'Embedding puts the data into the open project, unsaved, and keeps its address so it can be referenced remotely again. The project grows by that much. Its cached copy is released only after the project is saved.',
     embedFormat: 'Embed as',
@@ -240,6 +250,16 @@ export const cacheManagerLocales: Readonly<Record<SupportedLocale, CacheManagerL
     sharedBy: '{uses}作品が利用',
     redacted: 'URL を短縮しました（資格情報やクエリを除去）',
     digest: 'SHA-256 {key}',
+    compressedSize: '圧縮後: {bytes}',
+    originalSize: '元の容量: {bytes}',
+    embedCompatibility: {
+      'embedded-file': '通常のコスチューム・背景・音声は標準SB3のファイルとして保存します。DSL文書・拡張所有データには、対応するTurboWarp Plusの読込処理と所有拡張が必要です。',
+      'embedded-data': 'project.json内に埋め込む形式には、対応するTurboWarp Plusの読込処理が必要です。標準TurboWarpでは選択したデータを直接読み込めません。'
+    },
+    embedOffline: '埋め込むのは選択したデータだけです。DSL文書・拡張・外部サービス・他のリモート参照までオフライン動作を保証するものではありません。',
+    embedDiagnostics: 'キャッシュ読込{count}件: {reason}。{source}。',
+    embedDiagnosticReasons: {missing: 'キャッシュが消失しています', corrupt: 'キャッシュが破損しています', unavailable: 'キャッシュストレージを読み取れません'},
+    embedDiagnosticSources: {project: 'SHA-256を照合した作品内コピーを使用しました', none: '一致する作品内コピーがなく、この対象は埋め込んでいません'},
     embedNotice:
       '埋め込むと、開いている作品にデータを入れます（未保存）。URL は残すので、あとで同じ内容をリモート参照に戻せます。作品はその分大きくなります。キャッシュの実体は作品を保存してから手放します。',
     embedFormat: '埋め込み方',

@@ -33,7 +33,8 @@ for (const mounted of ['body', 'stage'] as const) {
           urls: [`https://assets.test/${index}.svg`], urlRedacted: false, refs: [`costume:${index}`],
           bytes: index + 10, originalBytes: index + 20, lastAccess: index + 1, uses: 1
         })),
-        onRelease: async () => ({released: 0, freed: 0})
+        onRelease: async () => ({released: 0, freed: 0}),
+        embedding: {currentBucket: () => 'https://projects.test/story', embed: async () => ({embedded: 0, skipped: []})}
       });
       await dialog.show('en');
     }, mounted);
@@ -48,6 +49,11 @@ for (const mounted of ['body', 'stage'] as const) {
     await first.press('Space');
     await expect(first).toBeChecked();
     await expect(first).toBeFocused();
+    await expect(manager.locator('[data-cache-original-size]').first()).toContainText('Original:');
+    await expect(manager.locator('[data-cache-embed-compatibility]')).toContainText('standard SB3');
+    await manager.locator('[data-cache-embed-format]').selectOption('embedded-data');
+    await expect(manager.locator('[data-cache-embed-compatibility]')).toContainText('Standard TurboWarp cannot read');
+    await expect(manager.locator('[data-cache-embed-offline]')).toContainText('does not guarantee offline');
     await manager.locator('[data-cache-select-shown]').click();
     await expect(manager.locator('[data-cache-select]:checked')).toHaveCount(4);
     await manager.locator('[data-cache-clear]').click();

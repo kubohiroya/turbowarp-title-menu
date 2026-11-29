@@ -52,6 +52,9 @@ export interface CacheManagerLocaleText {
     redacted: string;
     /** `{key}` is substituted. */
     digest: string;
+    /** `{bytes}` is substituted. Optional for existing custom locale providers. */
+    compressedSize?: string;
+    originalSize?: string;
     /** What embedding does: it changes the open project, unsaved, and keeps the address. */
     embedNotice: string;
     embedFormat: string;
@@ -71,9 +74,20 @@ export interface CacheManagerLocaleText {
     embedReleasePending: string;
     /** `{released}`, `{freed}` and `{kept}` are substituted. */
     embedReleaseResult: string;
+    embedCompatibility?: Record<CacheEmbedFormat, string>;
+    embedOffline?: string;
+    /** `{count}`, `{reason}` and `{source}` are substituted. */
+    embedDiagnostics?: string;
+    embedDiagnosticReasons?: Record<CacheEmbedDiagnostic['reason'], string>;
+    embedDiagnosticSources?: Record<CacheEmbedDiagnostic['source'], string>;
 }
 export type CacheEmbedFormat = 'embedded-data' | 'embedded-file';
 export type CacheEmbedSkipReason = 'not-in-project' | 'changed' | 'unsupported';
+export interface CacheEmbedDiagnostic {
+    readonly key: string;
+    readonly reason: 'missing' | 'corrupt' | 'unavailable';
+    readonly source: 'project' | 'none';
+}
 /** What the host reports after embedding selected copies into its open project. */
 export interface CacheEmbedOutcome {
     readonly embedded: number;
@@ -81,6 +95,7 @@ export interface CacheEmbedOutcome {
         readonly key: string;
         readonly reason: CacheEmbedSkipReason;
     }[];
+    readonly diagnostics?: readonly CacheEmbedDiagnostic[];
     /**
      * Present when a release was asked for: it settles once the host saw the project saved and
      * released that project's claims, with how many it kept (other projects and the shared area
