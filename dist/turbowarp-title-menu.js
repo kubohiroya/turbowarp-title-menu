@@ -990,7 +990,7 @@ function dispatchDslSourceEvent(type, record) {
 	target.dispatchEvent(event);
 }
 //#endregion
-//#region node_modules/.pnpm/@kubohiroya+turbowarp-extension-loader@0.17.0/node_modules/@kubohiroya/turbowarp-extension-loader/dist/cache-gzip.js
+//#region node_modules/.pnpm/@kubohiroya+turbowarp-extension-loader@0.18.1/node_modules/@kubohiroya/turbowarp-extension-loader/dist/cache-gzip.js
 /** Gzip utilities for persistent extension caches. The caller remains responsible for SHA-256 verification. */
 async function gzipBytes(bytes) {
 	if (!(bytes instanceof Uint8Array)) throw new TypeError("Expected Uint8Array");
@@ -1026,7 +1026,7 @@ async function gunzipBytes(compressed, maxOutputBytes) {
 	return result;
 }
 //#endregion
-//#region node_modules/.pnpm/@kubohiroya+turbowarp-extension-loader@0.17.0/node_modules/@kubohiroya/turbowarp-extension-loader/dist/limits.js
+//#region node_modules/.pnpm/@kubohiroya+turbowarp-extension-loader@0.18.1/node_modules/@kubohiroya/turbowarp-extension-loader/dist/limits.js
 var MiB = 1048576;
 /**
 * The one source of the default size limits. A file the project codec accepts as an archive entry
@@ -1043,7 +1043,7 @@ Object.freeze({
 });
 Math.ceil(DEFAULT_ENTRY_BYTES / 3) * 4 + 1024;
 //#endregion
-//#region node_modules/.pnpm/@kubohiroya+turbowarp-extension-loader@0.17.0/node_modules/@kubohiroya/turbowarp-extension-loader/dist/indexeddb-cache.js
+//#region node_modules/.pnpm/@kubohiroya+turbowarp-extension-loader@0.18.1/node_modules/@kubohiroya/turbowarp-extension-loader/dist/indexeddb-cache.js
 /**
 * The bucket for bytes that belong to no one project.
 *
@@ -1338,37 +1338,63 @@ function createIndexedDBContentCache({ indexedDB = globalThis.indexedDB, databas
 		}, "labels");
 		return records.length;
 	}
-	return Object.freeze({
-		async get(key, { signal } = {}) {
-			if (!keyValid(key)) throw new TypeError("Invalid SHA-256 cache key");
-			if (signal?.aborted) throw signal.reason;
-			const record = await transaction(await open(), "readwrite", (store, set) => {
-				const request = store.get(key);
-				request.onsuccess = () => {
-					const entry = request.result;
-					if (!entry) {
-						set(void 0);
-						return;
-					}
-					if (!validRecord(entry)) {
-						store.delete(key);
-						set(void 0);
-						return;
-					}
-					entry.lastAccess = now();
-					store.put(entry);
-					set({
-						bytes: entry.bytes.slice(0),
-						originalBytes: entry.originalBytes
-					});
-				};
-			});
-			if (signal?.aborted) throw signal.reason;
-			if (!record) return void 0;
-			const bytes = await gunzipBytes(new Uint8Array(record.bytes), maxDecompressedBytes);
+	async function readRecord(key, { signal } = {}) {
+		if (!keyValid(key)) throw new TypeError("Invalid SHA-256 cache key");
+		if (signal?.aborted) throw signal.reason;
+		const record = await transaction(await open(), "readwrite", (store, set) => {
+			const request = store.get(key);
+			request.onsuccess = () => {
+				const entry = request.result;
+				if (!entry) {
+					set(void 0);
+					return;
+				}
+				if (!validRecord(entry)) {
+					store.delete(key);
+					set("corrupt");
+					return;
+				}
+				entry.lastAccess = now();
+				store.put(entry);
+				set({
+					bytes: entry.bytes.slice(0),
+					originalBytes: entry.originalBytes
+				});
+			};
+		});
+		if (signal?.aborted) throw signal.reason;
+		if (!record) return { status: "missing" };
+		if (record === "corrupt") return { status: "corrupt" };
+		if (typeof DecompressionStream !== "function") throw new Error("DecompressionStream gzip unavailable");
+		let bytes;
+		try {
+			bytes = await gunzipBytes(new Uint8Array(record.bytes), maxDecompressedBytes);
 			if (bytes.byteLength !== record.originalBytes) throw new Error("Cached decompressed length mismatch");
+		} catch (failure) {
 			if (signal?.aborted) throw signal.reason;
-			return bytes;
+			return {
+				status: "corrupt",
+				failure
+			};
+		}
+		if (signal?.aborted) throw signal.reason;
+		return {
+			status: "hit",
+			bytes
+		};
+	}
+	return Object.freeze({
+		async readWithStatus(key, options = {}) {
+			const result = await readRecord(key, options);
+			return result.status === "hit" ? {
+				status: "hit",
+				bytes: result.bytes
+			} : { status: result.status };
+		},
+		async get(key, options = {}) {
+			const result = await readRecord(key, options);
+			if (result.status === "corrupt" && result.failure !== void 0) throw result.failure;
+			return result.status === "hit" ? result.bytes : void 0;
 		},
 		async put(key, bytes, { signal, label } = {}) {
 			if (!keyValid(key) || !validBytes(bytes)) throw new TypeError("Cache content requires a SHA-256 key and bytes");
