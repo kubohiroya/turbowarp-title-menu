@@ -219,4 +219,53 @@ describe('cache manager dialog', () => {
     expect(listAssets).toHaveBeenCalledTimes(2);
     expect(text(root)).not.toContain('Embedded 1');
   });
+
+  it.each(['success', 'failure'] as const)('ignores an old deletion %s after reopening', async outcome => {
+    let finish!: () => void;
+    const onError = vi.fn();
+    const onRelease = vi.fn(() => new Promise<{released: number; freed: number}>((resolve, reject) => {
+      finish = () => outcome === 'success' ? resolve({released: 1, freed: 1000}) : reject(new Error('Old deletion failed'));
+    }));
+    const {dialog, root, listAssets} = open({onRelease, onError});
+    await dialog.show('en');
+    find(root, 'data-cache-select', rows[0]!.id)[0]!.dispatch('change');
+    find(root, 'data-cache-release')[0]!.click();
+    find(root, 'data-cache-confirm')[0]!.click();
+    dialog.hide();
+    await dialog.show('en');
+    find(root, 'data-cache-clear')[0]!.click();
+    find(root, 'data-cache-select', rows[2]!.id)[0]!.dispatch('change');
+    finish();
+    await vi.waitFor(() => expect(onRelease.mock.settledResults[0]?.type).toBe(outcome === 'success' ? 'fulfilled' : 'rejected'));
+    expect([...dialog.selected]).toEqual([rows[2]!.id]);
+    expect(listAssets).toHaveBeenCalledTimes(2);
+    expect(onError).not.toHaveBeenCalled();
+    expect(text(root)).not.toContain('Released 1');
+    expect(text(root)).not.toContain('Old deletion failed');
+  });
+
+  it.each(['success', 'failure'] as const)('ignores an old save notification %s after reopening', async outcome => {
+    let finish!: () => void;
+    const released = new Promise<{released: number; freed: number; kept: number}>((resolve, reject) => {
+      finish = () => outcome === 'success' ? resolve({released: 1, freed: 1000, kept: 0}) : reject(new Error('Old save release failed'));
+    });
+    const onError = vi.fn();
+    const embed = vi.fn(async () => ({embedded: 1, skipped: [], released}));
+    const {dialog, root, listAssets} = open({embedding: {currentBucket: () => one, embed}, onError});
+    await dialog.show('en');
+    find(root, 'data-cache-select', rows[0]!.id)[0]!.dispatch('change');
+    find(root, 'data-cache-embed-release')[0]!.click();
+    await vi.waitFor(() => expect(text(root)).toContain('released once the project is saved'));
+    dialog.hide();
+    await dialog.show('en');
+    find(root, 'data-cache-select', rows[2]!.id)[0]!.dispatch('change');
+    const listings = listAssets.mock.calls.length;
+    finish();
+    await released.catch(() => undefined);
+    expect(listAssets).toHaveBeenCalledTimes(listings);
+    expect([...dialog.selected]).toEqual([rows[2]!.id]);
+    expect(onError).not.toHaveBeenCalled();
+    expect(text(root)).not.toContain('The project was saved');
+    expect(text(root)).not.toContain('Old save release failed');
+  });
 });

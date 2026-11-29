@@ -76,6 +76,8 @@ export function createCacheManagerDialog(options) {
     let status = '';
     let result = '';
     let generation = 0;
+    // Storage operations may finish after the dialog closes or is shown for another project.
+    let presentation = 0;
     let disposed = false;
     const root = document.createElement('section');
     // Editor hosts often absolutely position their entire app, leaving body with no height.
@@ -205,12 +207,15 @@ export function createCacheManagerDialog(options) {
         const claims = cacheClaimsFor(rows, selected);
         if (!claims.length)
             return;
+        const shown = presentation;
         busy = true;
         confirming = false;
         status = '';
         render();
         try {
             const done = await options.onRelease(claims);
+            if (disposed || shown !== presentation)
+                return;
             const text = textFor(locales, locale);
             result = fill(text.releaseResult, {
                 released: String(done.released),
@@ -223,10 +228,13 @@ export function createCacheManagerDialog(options) {
             selected = new Set();
         }
         catch (error) {
+            if (disposed || shown !== presentation)
+                return;
             fail(error);
         }
         finally {
-            busy = false;
+            if (shown === presentation)
+                busy = false;
         }
         await reload();
     }
@@ -243,6 +251,8 @@ export function createCacheManagerDialog(options) {
         if (!embedding || !keys.length)
             return;
         const controller = new AbortController();
+        const shown = presentation;
+        const isCurrent = () => !disposed && shown === presentation && !controller.signal.aborted;
         embeddingController = controller;
         busy = true;
         confirming = false;
@@ -250,7 +260,7 @@ export function createCacheManagerDialog(options) {
         render();
         try {
             const done = await embedding.embed(keys, { format: embedFormat, release, signal: controller.signal });
-            if (controller.signal.aborted || disposed)
+            if (!isCurrent())
                 return;
             const text = textFor(locales, locale);
             result = fill(text.embedResult, { embedded: String(done.embedded), requested: String(keys.length) });
@@ -261,7 +271,7 @@ export function createCacheManagerDialog(options) {
             if (done.released) {
                 result += ` ${text.embedReleasePending}`;
                 void done.released.then(async (outcome) => {
-                    if (disposed)
+                    if (!isCurrent())
                         return;
                     const later = textFor(locales, locale);
                     result = fill(later.embedReleaseResult, {
@@ -271,14 +281,14 @@ export function createCacheManagerDialog(options) {
                     });
                     await reload();
                 }, (error) => {
-                    if (!disposed)
+                    if (isCurrent())
                         fail(error);
                 });
             }
             selected = new Set();
         }
         catch (error) {
-            if (!controller.signal.aborted && !disposed)
+            if (isCurrent())
                 fail(error);
         }
         finally {
@@ -287,7 +297,7 @@ export function createCacheManagerDialog(options) {
                 busy = false;
             }
         }
-        if (!controller.signal.aborted)
+        if (isCurrent())
             await reload();
     }
     function renderEmbedding(text) {
@@ -546,6 +556,7 @@ export function createCacheManagerDialog(options) {
     function hide() {
         if (disposed)
             return;
+        presentation++;
         embeddingController?.abort();
         embeddingController = undefined;
         busy = false;
@@ -570,6 +581,7 @@ export function createCacheManagerDialog(options) {
         },
         async show(nextLocale) {
             ensureActive();
+            presentation++;
             embeddingController?.abort();
             embeddingController = undefined;
             busy = false;
