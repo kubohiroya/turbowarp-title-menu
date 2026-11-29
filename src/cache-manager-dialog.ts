@@ -65,6 +65,9 @@ export interface CacheManagerLocaleText {
   redacted: string;
   /** `{key}` is substituted. */
   digest: string;
+  /** `{bytes}` is substituted. Optional for existing custom locale providers. */
+  compressedSize?: string;
+  originalSize?: string;
   /** What embedding does: it changes the open project, unsaved, and keeps the address. */
   embedNotice: string;
   embedFormat: string;
@@ -84,15 +87,27 @@ export interface CacheManagerLocaleText {
   embedReleasePending: string;
   /** `{released}`, `{freed}` and `{kept}` are substituted. */
   embedReleaseResult: string;
+  embedCompatibility?: Record<CacheEmbedFormat, string>;
+  embedOffline?: string;
+  /** `{count}`, `{reason}` and `{source}` are substituted. */
+  embedDiagnostics?: string;
+  embedDiagnosticReasons?: Record<CacheEmbedDiagnostic['reason'], string>;
+  embedDiagnosticSources?: Record<CacheEmbedDiagnostic['source'], string>;
 }
 
 export type CacheEmbedFormat = 'embedded-data' | 'embedded-file';
 export type CacheEmbedSkipReason = 'not-in-project' | 'changed' | 'unsupported';
+export interface CacheEmbedDiagnostic {
+  readonly key: string;
+  readonly reason: 'missing' | 'corrupt' | 'unavailable';
+  readonly source: 'project' | 'none';
+}
 
 /** What the host reports after embedding selected copies into its open project. */
 export interface CacheEmbedOutcome {
   readonly embedded: number;
   readonly skipped: readonly {readonly key: string; readonly reason: CacheEmbedSkipReason}[];
+  readonly diagnostics?: readonly CacheEmbedDiagnostic[];
   /**
    * Present when a release was asked for: it settles once the host saw the project saved and
    * released that project's claims, with how many it kept (other projects and the shared area
@@ -410,6 +425,20 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
         const reasons = [...new Set(done.skipped.map((skip) => text.embedSkipReasons[skip.reason] ?? skip.reason))].join(', ');
         result += ` ${fill(text.embedSkipped, {count: String(done.skipped.length), reasons})}`;
       }
+      // Bound the status length even when many selected copies have the same cache problem.
+      const groups = new Map<string, {diagnostic: CacheEmbedDiagnostic; count: number}>();
+      for (const diagnostic of done.diagnostics ?? []) {
+        const id = `${diagnostic.reason}:${diagnostic.source}`;
+        const group = groups.get(id) ?? {diagnostic, count: 0};
+        group.count++;
+        groups.set(id, group);
+      }
+      for (const {diagnostic, count} of groups.values()) {
+        result += ` ${fill(text.embedDiagnostics ?? '{count}: {reason}. {source}.', {
+          count: String(count), reason: text.embedDiagnosticReasons?.[diagnostic.reason] ?? diagnostic.reason,
+          source: text.embedDiagnosticSources?.[diagnostic.source] ?? diagnostic.source
+        })}`;
+      }
       if (done.released) {
         result += ` ${text.embedReleasePending}`;
         void done.released.then(
@@ -452,6 +481,7 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
       select.value = embedFormat;
       select.addEventListener('change', () => {
         embedFormat = select.value === 'embedded-data' ? 'embedded-data' : 'embedded-file';
+        render();
       });
       selectionBar.append(
         select,
@@ -469,6 +499,16 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
       const line = element('span', text.embedNotice);
       line.className = 'tm-muted';
       selectionBar.appendChild(line);
+      const compatibility = element('p', text.embedCompatibility?.[embedFormat] ?? 'Check compatibility with the payload loader and owning extension.');
+      compatibility.setAttribute('data-cache-embed-compatibility', embedFormat);
+      compatibility.className = 'tm-muted';
+      compatibility.style.cssText = 'flex-basis:100%;margin:0;';
+      selectionBar.appendChild(compatibility);
+      const offline = element('p', text.embedOffline ?? 'Embedding selected data does not guarantee offline operation of extensions or external services.');
+      offline.setAttribute('data-cache-embed-offline', 'true');
+      offline.className = 'tm-muted';
+      offline.style.cssText = 'flex-basis:100%;margin:0;';
+      selectionBar.appendChild(offline);
     }
   }
 
@@ -561,7 +601,13 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
         uri.className = 'tm-mono tm-muted';
         projectCell.appendChild(uri);
       }
-      const sizeCell = element('td', formatSize(row.bytes));
+      const sizeCell = element('td');
+      const compressed = element('div', fill(text.compressedSize ?? 'Stored (compressed): {bytes}', {bytes: formatSize(row.bytes)}));
+      compressed.setAttribute('data-cache-compressed-size', row.id);
+      const original = element('div', fill(text.originalSize ?? 'Original: {bytes}', {bytes: formatSize(row.originalBytes)}));
+      original.setAttribute('data-cache-original-size', row.id);
+      original.className = 'tm-muted';
+      sizeCell.append(compressed, original);
       if (row.uses > 1) {
         const shared = element('div', fill(text.sharedBy, {uses: String(row.uses)}));
         shared.className = 'tm-muted';

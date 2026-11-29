@@ -22,6 +22,9 @@ In the official TurboWarp Editor, enable **Run extension without sandbox** and c
 - Shows a stage-mounted application menu built on the shared `@kubohiroya/turbowarp-app-shell` primitive. A project defines its own actions from blocks and reacts to them with a hat, so the menu is not limited to a fixed set.
 - Shows a DSL file manager that adds, opens, renames, and deletes stored files, and sorts them by name, update time, or size.
 - Shows a cache manager: a table of every cached copy each project uses, with the name, kind, address and project the project recorded, search, kind and project filters, sorting by any column, and release of selected uses, of everything shown, or of the whole cache. It counts a copy several projects share once, and says what a release will free before asking and what it freed after. `createCacheManagerDialog`, the model functions and `cacheManagerLocales` are exported from `./composition` for hosts such as the Editor; `createExtensionCacheDialog`, the earlier per-project view, is deprecated. A host with an open project can pass `embedding` to offer embedding selected uses of that project into it, with an optional release once the host has seen the project saved; the host decides which references change, and the dialog only passes the digests of rows filed under that project.
+
+The cache table labels compressed and original byte sizes separately. Embedding shows format-specific compatibility and offline limits before applying. A host may return optional `diagnostics` (`key`, `reason: missing | corrupt | unavailable`, `source: project | none`) with its embedding outcome; the dialog groups and displays them without raw storage errors.
+
 - Stores many DSL files in IndexedDB without tying the mechanism to TM Kamishibai.
 - Exposes a small Composition API for projects that want to wire the controls into their own runtime.
 
@@ -59,7 +62,7 @@ The reviewed JavaScript build is committed to this repository, so users do not n
 Install an exact version that you have reviewed:
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-title-menu@0.10.2
+pnpm add --save-exact @kubohiroya/turbowarp-title-menu@0.10.3
 ```
 
 Load the standalone bundle from:
@@ -71,7 +74,7 @@ node_modules/@kubohiroya/turbowarp-title-menu/dist/turbowarp-title-menu.js
 A version-pinned CDN URL is:
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-title-menu@0.10.2/dist/turbowarp-title-menu.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-title-menu@0.10.3/dist/turbowarp-title-menu.js
 ```
 
 ## Quick start

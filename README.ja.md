@@ -24,6 +24,9 @@ TurboWarp拡張やPackager実行環境で使える、汎用のタイトル表示
 - ステージ上にアプリケーションメニューを表示します。共有primitiveの`@kubohiroya/turbowarp-app-shell`の上に作っており、項目はblockから定義してhatで受けられるため、固定の項目に縛られません。
 - DSLファイル管理ダイアログで、追加、開く、名前の変更、個別削除ができ、名前・更新日時・サイズで並べ替えできます。
 - 機能拡張キャッシュ管理ダイアログで、Loaderがキャッシュした機能拡張のバイト列を、作品ごと・カタログ共有ごとに一覧して手放せます。作品を開いているホストは `embedding` を渡すと、その作品の行の選択を作品へ埋め込む操作と、ホストが保存を確かめた後に手放す操作を出せます。どの参照を変えるかはホストが決め、ダイアログはその作品の行の digest を渡すだけです。
+
+キャッシュ一覧では圧縮後と元の容量を分け、埋め込み形式ごとの互換性とオフライン動作の範囲を適用前に表示します。ホストは埋め込み結果に任意の `diagnostics`（`key`、`reason: missing | corrupt | unavailable`、`source: project | none`）を返せます。画面は原因と検証済み代替元をまとめて表示し、ストレージの生エラーは表示しません。
+
 - 複数のDSLファイルをIndexedDBに保管します。TM Kamishibai専用ではありません。
 - ホスト側ランタイムから直接組み込める Composition API を提供します。
 
@@ -44,7 +47,7 @@ IndexedDBはoriginごとに分かれます。TurboWarp Web、TurboWarp Desktop�
 ## インストール
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-title-menu@0.10.2
+pnpm add --save-exact @kubohiroya/turbowarp-title-menu@0.10.3
 ```
 
 TurboWarpでは `dist/turbowarp-title-menu.js` をCustom Extensionとして読み込み、sandboxなしの実行を許可します。
