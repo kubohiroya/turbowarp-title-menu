@@ -1,3 +1,10 @@
+import {
+  createDialogFrame,
+  dialogButtonStyle,
+  dialogTone,
+  markDialogAction,
+  type DialogButtonTone
+} from './dialog-frame.js';
 import {isRecord, requireDocument, requireElement} from './dom.js';
 import type {
   CachedDigestSummary,
@@ -149,10 +156,14 @@ export function createExtensionCacheDialog(
   let listed = false;
   let disposed = false;
 
-  const root = document.createElement('section');
-  const panel = document.createElement('div');
-  const heading = document.createElement('h1');
-  const closeButton = document.createElement('button');
+  const frame = createDialogFrame({
+    document,
+    rootAttribute: 'data-turbowarp-title-menu-extension-cache',
+    size: 'large',
+    onRequestClose: () => hide()
+  });
+  const root = frame.root;
+  const body = frame.body;
   const toolbar = document.createElement('div');
   const refreshButton = document.createElement('button');
   const totalElement = document.createElement('p');
@@ -161,36 +172,21 @@ export function createExtensionCacheDialog(
   const resultElement = document.createElement('p');
   const statusElement = document.createElement('p');
 
-  root.setAttribute('data-turbowarp-title-menu-extension-cache', 'true');
-  root.style.cssText =
-    'position:absolute;inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.6);font-family:sans-serif;';
-  // Visibility is the one property the dialog toggles, so it is set apart from the style sheet.
-  root.style.display = 'none';
-  panel.style.cssText =
-    'width:min(760px,96%);max-height:90%;display:flex;flex-direction:column;gap:10px;padding:18px;box-sizing:border-box;background:#ffffff;color:#1b1f27;border-radius:10px;box-shadow:0 10px 36px rgba(0,0,0,.45);overflow:hidden;';
-  heading.style.cssText = 'margin:0;font-size:20px;line-height:1.3;';
   toolbar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
-  totalElement.style.cssText = 'margin:0;font-size:13px;color:#1b1f27;';
-  noticeElement.style.cssText =
-    'margin:0;padding:8px 10px;font-size:12px;line-height:1.5;color:#45506a;background:#f2f4f8;border:1px solid #ccd2de;border-radius:8px;';
+  totalElement.style.cssText = 'margin:0;font-size:13px;';
+  noticeElement.style.cssText = `margin:0;padding:8px 10px;font-size:12px;line-height:1.5;background:${dialogTone.surface};border:1px solid ${dialogTone.line};border-radius:8px;`;
   listElement.style.cssText =
     'flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;';
-  resultElement.style.cssText = 'margin:0;min-height:18px;font-size:13px;color:#1f6feb;';
-  statusElement.style.cssText = 'margin:0;min-height:18px;font-size:13px;color:#8a1c1c;';
+  resultElement.style.cssText = `margin:0;min-height:18px;font-size:13px;color:${dialogTone.accent};`;
+  statusElement.style.cssText = `margin:0;min-height:18px;font-size:13px;color:${dialogTone.error};`;
 
-  const headerRow = document.createElement('div');
-  headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
-  headerRow.appendChild(heading);
-  headerRow.appendChild(closeButton);
-  panel.appendChild(headerRow);
   toolbar.appendChild(refreshButton);
   toolbar.appendChild(totalElement);
-  panel.appendChild(toolbar);
-  panel.appendChild(noticeElement);
-  panel.appendChild(listElement);
-  panel.appendChild(resultElement);
-  panel.appendChild(statusElement);
-  root.appendChild(panel);
+  body.appendChild(toolbar);
+  body.appendChild(noticeElement);
+  body.appendChild(listElement);
+  body.appendChild(resultElement);
+  body.appendChild(statusElement);
 
   const previousMountPosition = mount.style.position;
   if (previousMountPosition === '' || previousMountPosition === 'static') {
@@ -198,14 +194,8 @@ export function createExtensionCacheDialog(
   }
   mount.appendChild(root);
 
-  function styleButton(button: HTMLElement, tone: 'primary' | 'plain' | 'danger' | 'active'): void {
-    const palette = {
-      primary: 'background:#1f6feb;color:#ffffff;border:1px solid #1f6feb;',
-      plain: 'background:#f2f4f8;color:#1b1f27;border:1px solid #ccd2de;',
-      danger: 'background:#b42318;color:#ffffff;border:1px solid #b42318;',
-      active: 'background:#d7e6ff;color:#0b3a82;border:1px solid #1f6feb;'
-    }[tone];
-    button.style.cssText = `${palette}padding:5px 10px;border-radius:6px;font-size:13px;cursor:pointer;`;
+  function styleButton(button: HTMLElement, tone: DialogButtonTone): void {
+    button.style.cssText = dialogButtonStyle(tone);
   }
 
   function createButton(
@@ -306,38 +296,44 @@ export function createExtensionCacheDialog(
     const row = document.createElement('div');
     row.setAttribute('data-cache-digest', digest.key);
     row.style.cssText =
-      'display:flex;align-items:center;gap:8px;padding:6px 8px;margin-left:18px;border:1px solid #eef1f6;border-radius:6px;';
+      `display:flex;align-items:center;gap:8px;padding:6px 8px;margin-left:18px;border:1px solid ${dialogTone.line};border-radius:6px;`;
 
     const key = document.createElement('span');
     key.textContent = `${digest.key.slice(0, digestPreviewLength)}…`;
     // The digest is the whole name of the bytes, so the full value stays available on hover.
     key.setAttribute('title', digest.key);
     key.style.cssText =
-      'flex:1;min-width:0;font-family:monospace;font-size:12px;color:#1b1f27;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+      'flex:1;min-width:0;font-family:monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
     const used = document.createElement('span');
     used.textContent = fill(text.lastUsed, {date: formatDate(digest.lastAccess)});
-    used.style.cssText = 'font-size:12px;color:#5a6172;white-space:nowrap;';
+    used.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;`;
     const size = document.createElement('span');
     size.textContent = formatSize(digest.bytes);
     size.setAttribute('title', fill(text.originalSize, {bytes: formatSize(digest.originalBytes)}));
     size.style.cssText =
-      'font-size:12px;color:#5a6172;white-space:nowrap;min-width:64px;text-align:right;';
+      `font-size:12px;color:${dialogTone.muted};white-space:nowrap;min-width:64px;text-align:right;`;
     row.appendChild(key);
     row.appendChild(used);
     row.appendChild(size);
 
     if (confirmingDigest === digest.key) {
       row.appendChild(
-        createButton(text.confirmRelease, 'danger', () => {
-          confirmingDigest = null;
-          release(() => options.onReleaseDigest(bucket, digest.key));
-        })
+        markDialogAction(
+          createButton(text.cancel, 'plain', () => {
+            confirmingDigest = null;
+            render();
+          }),
+          'cancel'
+        )
       );
       row.appendChild(
-        createButton(text.cancel, 'plain', () => {
-          confirmingDigest = null;
-          render();
-        })
+        markDialogAction(
+          createButton(text.confirmRelease, 'danger', () => {
+            confirmingDigest = null;
+            release(() => options.onReleaseDigest(bucket, digest.key));
+          }),
+          'delete'
+        )
       );
       return row;
     }
@@ -359,7 +355,7 @@ export function createExtensionCacheDialog(
     const row = document.createElement('div');
     row.setAttribute('data-cache-bucket', project.bucket);
     row.style.cssText =
-      'display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e2e6ee;border-radius:8px;';
+      `display:flex;align-items:center;gap:8px;padding:8px;border:1px solid ${dialogTone.line};border-radius:8px;`;
 
     const names = document.createElement('div');
     names.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;';
@@ -374,18 +370,18 @@ export function createExtensionCacheDialog(
       uri.textContent = project.bucket;
       uri.setAttribute('title', project.bucket);
       uri.style.cssText =
-        'font-size:11px;font-family:monospace;color:#5a6172;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        `font-size:11px;font-family:monospace;color:${dialogTone.muted};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
       names.appendChild(uri);
     }
     row.appendChild(names);
 
     const count = document.createElement('span');
     count.textContent = fill(text.entryCount, {entries: String(project.entries)});
-    count.style.cssText = 'font-size:12px;color:#5a6172;white-space:nowrap;';
+    count.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;`;
     const size = document.createElement('span');
     size.textContent = formatSize(project.bytes);
     size.style.cssText =
-      'font-size:12px;color:#5a6172;white-space:nowrap;min-width:64px;text-align:right;';
+      `font-size:12px;color:${dialogTone.muted};white-space:nowrap;min-width:64px;text-align:right;`;
     row.appendChild(count);
     row.appendChild(size);
 
@@ -401,16 +397,22 @@ export function createExtensionCacheDialog(
 
     if (confirmingBucket === project.bucket) {
       row.appendChild(
-        createButton(text.confirmRelease, 'danger', () => {
-          confirmingBucket = null;
-          release(() => options.onReleaseProject(project.bucket));
-        })
+        markDialogAction(
+          createButton(text.cancel, 'plain', () => {
+            confirmingBucket = null;
+            render();
+          }),
+          'cancel'
+        )
       );
       row.appendChild(
-        createButton(text.cancel, 'plain', () => {
-          confirmingBucket = null;
-          render();
-        })
+        markDialogAction(
+          createButton(text.confirmRelease, 'danger', () => {
+            confirmingBucket = null;
+            release(() => options.onReleaseProject(project.bucket));
+          }),
+          'delete'
+        )
       );
       return row;
     }
@@ -428,9 +430,7 @@ export function createExtensionCacheDialog(
   function render(): void {
     if (disposed) return;
     const text = textFor(locales, locale);
-    heading.textContent = text.title;
-    closeButton.textContent = text.close;
-    closeButton.setAttribute('aria-label', text.close);
+    frame.setText(text.title, text.close);
     refreshButton.textContent = text.refresh;
     noticeElement.textContent = text.notice;
     totalElement.textContent = fill(text.total, {
@@ -448,7 +448,7 @@ export function createExtensionCacheDialog(
       if (!listed) return;
       const empty = document.createElement('p');
       empty.textContent = text.empty;
-      empty.style.cssText = 'margin:8px 0;font-size:14px;color:#5a6172;';
+      empty.style.cssText = `margin:8px 0;font-size:14px;color:${dialogTone.muted};`;
       listElement.appendChild(empty);
       return;
     }
@@ -461,11 +461,8 @@ export function createExtensionCacheDialog(
     }
   }
 
-  styleButton(closeButton, 'plain');
   styleButton(refreshButton, 'primary');
-  closeButton.type = 'button';
   refreshButton.type = 'button';
-  closeButton.addEventListener('click', () => hide());
   refreshButton.addEventListener('click', () => {
     result = '';
     status = '';
@@ -499,6 +496,7 @@ export function createExtensionCacheDialog(
       status = '';
       result = '';
       root.style.display = 'flex';
+      frame.focus();
       await reloadSafely();
       return locale;
     },

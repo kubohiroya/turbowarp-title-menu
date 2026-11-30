@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@kubohiroya/turbowarp-app-shell':
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.6.2
+        version: 0.6.2
       '@kubohiroya/turbowarp-extension-loader':
         specifier: 0.18.1
         version: 0.18.1
@@ -271,8 +271,8 @@ packages:
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
-  '@kubohiroya/turbowarp-app-shell@0.6.1':
-    resolution: {integrity: sha512-IHJWp9QGjQfGyS/et3YFQgsKwaHqEEFMPJw/yXY6mmcaLiscPdfI9BF1uFEeVzjuQU1aq7EiiaGu2UBDEWoFvQ==}
+  '@kubohiroya/turbowarp-app-shell@0.6.2':
+    resolution: {integrity: sha512-vW99EOL20T409Zg33xnXz1lTDWAaPMIN/NEjm+nlFfnA9jb9Qy12HSv8OJSq1GQRTD+pNZMo7hHRhz83O0UdbQ==}
     engines: {node: '>=24'}
 
   '@kubohiroya/turbowarp-extension-loader@0.18.1':
@@ -1255,7 +1255,7 @@ snapshots:
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
-  '@kubohiroya/turbowarp-app-shell@0.6.1': {}
+  '@kubohiroya/turbowarp-app-shell@0.6.2': {}
 
   '@kubohiroya/turbowarp-extension-loader@0.18.1': {}
 

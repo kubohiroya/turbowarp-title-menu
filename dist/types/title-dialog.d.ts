@@ -26,4 +26,12 @@ export interface TitleDialog {
     setLocale(locale: TitleMenuLocale): TitleMenuLocale;
     dispose(): void;
 }
+/**
+ * The title screen a project shows on its own stage.
+ *
+ * Unlike the manager dialogs (`dialog-frame.ts`), this one keeps the project's title-screen look
+ * rather than the editor's modal: it is part of the work being presented, shown in the player and
+ * in a packaged project as much as in an editor. It still follows the shared close rules: the ×
+ * is drawn, not a letter, its name is the translated close label, and Esc does what × does.
+ */
 export declare function createTitleDialog(options: TitleDialogOptions): TitleDialog;

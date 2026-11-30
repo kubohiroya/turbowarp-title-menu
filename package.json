@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-title-menu",
-  "version": "0.10.4",
+  "version": "0.11.0",
   "description": "Reusable title, application menu, and DSL source storage controls for TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",
@@ -89,7 +89,7 @@
     "vitest": "^4.1.10"
   },
   "dependencies": {
-    "@kubohiroya/turbowarp-app-shell": "0.6.1",
+    "@kubohiroya/turbowarp-app-shell": "0.6.2",
     "@kubohiroya/turbowarp-extension-loader": "0.18.1"
   },
   "turbowarpExtension": {

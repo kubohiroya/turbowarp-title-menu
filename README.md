@@ -25,6 +25,7 @@ In the official TurboWarp Editor, enable **Run extension without sandbox** and c
 
 The cache table labels compressed and original byte sizes separately. Embedding shows format-specific compatibility and offline limits before applying. A host may return optional `diagnostics` (`key`, `reason: missing | corrupt | unavailable`, `source: project | none`) with its embedding outcome; the dialog groups and displays them without raw storage errors.
 
+- The DSL file manager and both cache managers share one dialog frame shaped like the Scratch GUI's modal: a header bar with the title centred and a round × at the end, a translucent 4px border, .5rem corners, and actions right-aligned with cancel on the left. Colours come from the GUI's theme tokens (`--ui-modal-header-background`, `--ui-modal-background`, `--looks-secondary` and others), each with a default, so the dialogs fit TurboWarp Plus Editor and still render on a plain TurboWarp stage. × and Esc close; a backdrop click does not. The title dialog keeps the project's own title-screen look, but its × is drawn and Esc closes it too.
 - Stores many DSL files in IndexedDB without tying the mechanism to TM Kamishibai.
 - Exposes a small Composition API for projects that want to wire the controls into their own runtime.
 
@@ -62,7 +63,7 @@ The reviewed JavaScript build is committed to this repository, so users do not n
 Install an exact version that you have reviewed:
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-title-menu@0.10.4
+pnpm add --save-exact @kubohiroya/turbowarp-title-menu@0.11.0
 ```
 
 Load the standalone bundle from:
@@ -74,7 +75,7 @@ node_modules/@kubohiroya/turbowarp-title-menu/dist/turbowarp-title-menu.js
 A version-pinned CDN URL is:
 
 ```text
-https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-title-menu@0.10.4/dist/turbowarp-title-menu.js
+https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-title-menu@0.11.0/dist/turbowarp-title-menu.js
 ```
 
 ## Quick start

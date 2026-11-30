@@ -1,3 +1,4 @@
+import { createDialogFrame, dialogButtonStyle, dialogTone, markDialogAction } from './dialog-frame.js';
 import { isRecord, requireDocument, requireElement } from './dom.js';
 import { defaultDslSort } from './dsl-store.js';
 const defaultSortDirections = Object.freeze({
@@ -52,51 +53,35 @@ export function createDslFilesDialog(options) {
     let confirmingRemovalId = null;
     let status = '';
     let disposed = false;
-    const root = document.createElement('section');
-    const panel = document.createElement('div');
-    const heading = document.createElement('h1');
-    const closeButton = document.createElement('button');
+    const frame = createDialogFrame({
+        document,
+        rootAttribute: 'data-turbowarp-title-menu-dsl-files',
+        onRequestClose: () => hide()
+    });
+    const root = frame.root;
+    const body = frame.body;
     const toolbar = document.createElement('div');
     const addButton = document.createElement('button');
     const sortBar = document.createElement('div');
     const listElement = document.createElement('div');
     const statusElement = document.createElement('p');
-    root.setAttribute('data-turbowarp-title-menu-dsl-files', 'true');
-    root.style.cssText =
-        'position:absolute;inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.6);font-family:sans-serif;';
-    // Visibility is the one property the dialog toggles, so it is set apart from the style sheet.
-    root.style.display = 'none';
-    panel.style.cssText =
-        'width:min(720px,96%);max-height:90%;display:flex;flex-direction:column;gap:10px;padding:18px;box-sizing:border-box;background:#ffffff;color:#1b1f27;border-radius:10px;box-shadow:0 10px 36px rgba(0,0,0,.45);overflow:hidden;';
-    heading.style.cssText = 'margin:0;font-size:20px;line-height:1.3;';
     toolbar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
     sortBar.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
     listElement.style.cssText = 'flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;';
-    statusElement.style.cssText = 'margin:0;min-height:18px;font-size:13px;color:#8a1c1c;';
-    const headerRow = document.createElement('div');
-    headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
-    headerRow.appendChild(heading);
-    headerRow.appendChild(closeButton);
-    panel.appendChild(headerRow);
+    statusElement.style.cssText = `margin:0;min-height:18px;font-size:13px;color:${dialogTone.error};`;
+    statusElement.setAttribute('role', 'alert');
     toolbar.appendChild(addButton);
     toolbar.appendChild(sortBar);
-    panel.appendChild(toolbar);
-    panel.appendChild(listElement);
-    panel.appendChild(statusElement);
-    root.appendChild(panel);
+    body.appendChild(toolbar);
+    body.appendChild(listElement);
+    body.appendChild(statusElement);
     const previousMountPosition = mount.style.position;
     if (previousMountPosition === '' || previousMountPosition === 'static') {
         mount.style.position = 'relative';
     }
     mount.appendChild(root);
     function styleButton(button, tone) {
-        const palette = {
-            primary: 'background:#1f6feb;color:#ffffff;border:1px solid #1f6feb;',
-            plain: 'background:#f2f4f8;color:#1b1f27;border:1px solid #ccd2de;',
-            danger: 'background:#b42318;color:#ffffff;border:1px solid #b42318;',
-            active: 'background:#d7e6ff;color:#0b3a82;border:1px solid #1f6feb;'
-        }[tone];
-        button.style.cssText = `${palette}padding:5px 10px;border-radius:6px;font-size:13px;cursor:pointer;`;
+        button.style.cssText = dialogButtonStyle(tone);
     }
     function run(operation) {
         try {
@@ -171,14 +156,13 @@ export function createDslFilesDialog(options) {
     function renderRow(summary, text) {
         const row = document.createElement('div');
         row.setAttribute('data-dsl-file-id', summary.id);
-        row.style.cssText =
-            'display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e2e6ee;border-radius:8px;';
+        row.style.cssText = `display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid ${dialogTone.line};border-radius:8px;`;
         if (renamingId === summary.id) {
             const input = document.createElement('input');
             input.type = 'text';
             input.value = summary.name;
             input.setAttribute('data-rename-input', summary.id);
-            input.style.cssText = 'flex:1;min-width:0;padding:5px 8px;border:1px solid #1f6feb;border-radius:6px;font-size:14px;';
+            input.style.cssText = `flex:1;min-width:0;padding:5px 8px;border:1px solid ${dialogTone.accent};border-radius:6px;font-size:14px;color:inherit;background:${dialogTone.field};`;
             const commit = () => {
                 const nextName = input.value;
                 renamingId = null;
@@ -189,16 +173,18 @@ export function createDslFilesDialog(options) {
                 if (key === 'Enter')
                     commit();
                 if (key === 'Escape') {
+                    // Esc leaves the rename, not the dialog.
+                    event.stopPropagation();
                     renamingId = null;
                     render();
                 }
             });
             row.appendChild(input);
-            row.appendChild(createButton(text.confirm, 'primary', commit));
-            row.appendChild(createButton(text.cancel, 'plain', () => {
+            row.appendChild(markDialogAction(createButton(text.cancel, 'plain', () => {
                 renamingId = null;
                 render();
-            }));
+            }), 'cancel'));
+            row.appendChild(markDialogAction(createButton(text.confirm, 'primary', commit), 'confirm'));
             return row;
         }
         const name = document.createElement('span');
@@ -206,22 +192,22 @@ export function createDslFilesDialog(options) {
         name.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;';
         const date = document.createElement('span');
         date.textContent = formatDate(summary.updatedAt);
-        date.style.cssText = 'font-size:12px;color:#5a6172;white-space:nowrap;';
+        date.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;`;
         const size = document.createElement('span');
         size.textContent = formatSize(summary.byteLength);
-        size.style.cssText = 'font-size:12px;color:#5a6172;white-space:nowrap;min-width:64px;text-align:right;';
+        size.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;min-width:64px;text-align:right;`;
         row.appendChild(name);
         row.appendChild(date);
         row.appendChild(size);
         if (confirmingRemovalId === summary.id) {
-            row.appendChild(createButton(text.confirmRemove, 'danger', () => {
-                confirmingRemovalId = null;
-                mutate(() => options.onRemove(summary.id));
-            }));
-            row.appendChild(createButton(text.cancel, 'plain', () => {
+            row.appendChild(markDialogAction(createButton(text.cancel, 'plain', () => {
                 confirmingRemovalId = null;
                 render();
-            }));
+            }), 'cancel'));
+            row.appendChild(markDialogAction(createButton(text.confirmRemove, 'danger', () => {
+                confirmingRemovalId = null;
+                mutate(() => options.onRemove(summary.id));
+            }), 'delete'));
             return row;
         }
         row.appendChild(createButton(text.open, 'primary', () => {
@@ -243,9 +229,7 @@ export function createDslFilesDialog(options) {
         if (disposed)
             return;
         const text = textFor(locales, locale);
-        heading.textContent = text.title;
-        closeButton.textContent = text.close;
-        closeButton.setAttribute('aria-label', text.close);
+        frame.setText(text.title, text.close);
         addButton.textContent = text.add;
         statusElement.textContent = status;
         sortBar.replaceChildren();
@@ -254,7 +238,7 @@ export function createDslFilesDialog(options) {
         if (summaries.length === 0) {
             const empty = document.createElement('p');
             empty.textContent = text.empty;
-            empty.style.cssText = 'margin:8px 0;font-size:14px;color:#5a6172;';
+            empty.style.cssText = `margin:8px 0;font-size:14px;color:${dialogTone.muted};`;
             listElement.appendChild(empty);
         }
         else {
@@ -262,11 +246,8 @@ export function createDslFilesDialog(options) {
                 listElement.appendChild(renderRow(summary, text));
         }
     }
-    styleButton(closeButton, 'plain');
     styleButton(addButton, 'primary');
-    closeButton.type = 'button';
     addButton.type = 'button';
-    closeButton.addEventListener('click', () => hide());
     addButton.addEventListener('click', () => {
         mutate(() => options.onAdd());
     });
@@ -296,6 +277,7 @@ export function createDslFilesDialog(options) {
                 locale = nextLocale;
             status = '';
             root.style.display = 'flex';
+            frame.focus();
             await reload();
             return locale;
         },

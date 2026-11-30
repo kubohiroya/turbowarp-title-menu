@@ -7,7 +7,7 @@
 (function (Scratch) {
   'use strict';
 
-//#region node_modules/.pnpm/@kubohiroya+turbowarp-app-shell@0.6.1/node_modules/@kubohiroya/turbowarp-app-shell/dist/index.js
+//#region node_modules/.pnpm/@kubohiroya+turbowarp-app-shell@0.6.2/node_modules/@kubohiroya/turbowarp-app-shell/dist/index.js
 function isRecord$1(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -427,6 +427,106 @@ var extensionConfig = {
 	blockIconURI: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3QgeD0iNSIgeT0iOCIgd2lkdGg9IjM4IiBoZWlnaHQ9IjMyIiByeD0iNCIgZmlsbD0iIzAwN2Q2NiIvPjxyZWN0IHg9IjkiIHk9IjEyIiB3aWR0aD0iMzAiIGhlaWdodD0iMjQiIHJ4PSIyIiBmaWxsPSIjZjRmZmZiIi8+PHBhdGggZD0iTTE1IDE5aDE4TTE1IDI0aDE4TTE1IDI5aDEyIiBzdHJva2U9IiMwMDdkNjYiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+"
 };
 //#endregion
+//#region src/dialog-frame.ts
+var dialogFrameAttribute = "data-turbowarp-title-menu-dialog";
+var frame = `[${dialogFrameAttribute}]`;
+var closeIcon$1 = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E\")";
+/** The GUI's modal, with each GUI token's default written beside it. */
+var dialogFrameStyleSheet = `
+${frame}{position:absolute;inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:1rem;box-sizing:border-box;background:var(--ui-modal-overlay,rgba(0,0,0,.4));font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:.875rem}
+${frame}[data-viewport=true]{position:fixed}
+${frame} *{box-sizing:border-box}
+${frame} [data-dialog-panel]{--tm-dialog-width:36rem;display:flex;flex-direction:column;width:min(var(--tm-dialog-width),100%);max-height:100%;overflow:hidden;border:4px solid var(--ui-white-transparent,hsla(0,100%,100%,.25));border-radius:.5rem;color:var(--ui-modal-foreground,#575e75);background:var(--ui-modal-background,#fff)}
+${frame}[data-size=large] [data-dialog-panel]{--tm-dialog-width:60rem}
+${frame} [data-dialog-header]{position:relative;display:flex;flex:none;align-items:center;justify-content:center;height:3.125rem;padding:0 3.5rem;color:var(--ui-modal-header-foreground,#fff);background:var(--ui-modal-header-background,var(--looks-secondary,#855cd6))}
+${frame} [data-dialog-title]{margin:0;overflow:hidden;font-size:1rem;font-weight:normal;letter-spacing:.4px;text-overflow:ellipsis;white-space:nowrap}
+${frame} [data-dialog-header] [data-dialog-close]{position:absolute;right:1rem;display:grid;place-items:center;width:1.75rem;height:1.75rem;margin:0;padding:0;border:0;border-radius:50%;color:inherit;background:var(--ui-black-transparent,hsla(0,0%,0%,.15));box-shadow:0 0 0 2px var(--ui-black-transparent,hsla(0,0%,0%,.15));cursor:pointer;transition:transform .15s ease-out,box-shadow .15s ease-out}
+${frame} [data-dialog-header] [data-dialog-close]::before{content:"";width:.875rem;height:.875rem;background-color:currentColor;-webkit-mask:${closeIcon$1} center/contain no-repeat;mask:${closeIcon$1} center/contain no-repeat}
+${frame} [data-dialog-header] [data-dialog-close]:hover{transform:scale(1.1);box-shadow:0 0 0 4px var(--ui-black-transparent,hsla(0,0%,0%,.15))}
+${frame} [data-dialog-header] [data-dialog-close]:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+${frame} [data-dialog-body]{display:flex;flex:1 1 auto;flex-direction:column;gap:.625rem;min-height:0;overflow:auto;padding:1.5rem 2.25rem}
+${frame} [data-dialog-actions]{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.5rem}
+`;
+var nextTitleId = 0;
+function createDialogFrame(options) {
+	const { document } = options;
+	const root = document.createElement("section");
+	const style = document.createElement("style");
+	const panel = document.createElement("div");
+	const header = document.createElement("header");
+	const heading = document.createElement("h2");
+	const closeButton = document.createElement("button");
+	const body = document.createElement("div");
+	const titleId = `turbowarp-title-menu-dialog-title-${++nextTitleId}`;
+	root.setAttribute(dialogFrameAttribute, "true");
+	root.setAttribute(options.rootAttribute, "true");
+	root.setAttribute("role", "dialog");
+	root.setAttribute("aria-modal", "true");
+	root.setAttribute("aria-labelledby", titleId);
+	root.setAttribute("data-size", options.size ?? "medium");
+	root.setAttribute("data-viewport", options.viewport ? "true" : "false");
+	root.style.display = "none";
+	style.textContent = dialogFrameStyleSheet;
+	panel.setAttribute("data-dialog-panel", "true");
+	header.setAttribute("data-dialog-header", "true");
+	heading.setAttribute("data-dialog-title", "true");
+	heading.setAttribute("id", titleId);
+	closeButton.type = "button";
+	closeButton.setAttribute("data-dialog-close", "true");
+	body.setAttribute("data-dialog-body", "true");
+	header.append(heading, closeButton);
+	panel.append(header, body);
+	root.append(style, panel);
+	closeButton.addEventListener("click", () => options.onRequestClose());
+	root.addEventListener("keydown", (event) => {
+		if (event.key !== "Escape") return;
+		event.preventDefault();
+		event.stopPropagation();
+		options.onRequestClose();
+	});
+	return Object.freeze({
+		root,
+		panel,
+		heading,
+		closeButton,
+		body,
+		setText(title, closeLabel) {
+			heading.textContent = title;
+			closeButton.setAttribute("aria-label", closeLabel);
+			closeButton.setAttribute("title", closeLabel);
+		},
+		focus() {
+			const active = document.activeElement;
+			if (active && root.contains(active)) return;
+			if (typeof closeButton.focus === "function") closeButton.focus({ preventScroll: true });
+		}
+	});
+}
+/** Marks a button as one of the frame's actions. */
+function markDialogAction(button, action) {
+	button.setAttribute("data-dialog-action", action);
+	return button;
+}
+/** Colours for content inside the frame, from the same GUI tokens with the same defaults. */
+var dialogTone = Object.freeze({
+	accent: "var(--looks-secondary,#855cd6)",
+	danger: "var(--error-primary,#d9363e)",
+	error: "var(--error-primary,#d9363e)",
+	muted: "var(--text-primary-transparent,hsla(225,15%,40%,.75))",
+	line: "var(--ui-black-transparent,hsla(0,0%,0%,.15))",
+	field: "var(--input-background,var(--ui-white,#fff))",
+	surface: "var(--ui-secondary,hsla(215,100%,95%,1))"
+});
+/** A button in the GUI's modal button style; the main action takes the accent, a delete the error colour. */
+function dialogButtonStyle(tone) {
+	return `${{
+		primary: `background:${dialogTone.accent};color:#fff;border:1px solid ${dialogTone.accent};`,
+		plain: `background:${dialogTone.field};color:inherit;border:1px solid ${dialogTone.line};`,
+		danger: `background:${dialogTone.danger};color:#fff;border:1px solid ${dialogTone.danger};`,
+		active: `background:${dialogTone.surface};color:inherit;border:1px solid ${dialogTone.accent};`
+	}[tone]}padding:.375rem .75rem;border-radius:.25rem;font:inherit;font-size:13px;font-weight:600;cursor:pointer;`;
+}
+//#endregion
 //#region src/dom.ts
 function isRecord(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -723,46 +823,33 @@ function createDslFilesDialog(options) {
 	let confirmingRemovalId = null;
 	let status = "";
 	let disposed = false;
-	const root = document.createElement("section");
-	const panel = document.createElement("div");
-	const heading = document.createElement("h1");
-	const closeButton = document.createElement("button");
+	const frame = createDialogFrame({
+		document,
+		rootAttribute: "data-turbowarp-title-menu-dsl-files",
+		onRequestClose: () => hide()
+	});
+	const root = frame.root;
+	const body = frame.body;
 	const toolbar = document.createElement("div");
 	const addButton = document.createElement("button");
 	const sortBar = document.createElement("div");
 	const listElement = document.createElement("div");
 	const statusElement = document.createElement("p");
-	root.setAttribute("data-turbowarp-title-menu-dsl-files", "true");
-	root.style.cssText = "position:absolute;inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.6);font-family:sans-serif;";
-	root.style.display = "none";
-	panel.style.cssText = "width:min(720px,96%);max-height:90%;display:flex;flex-direction:column;gap:10px;padding:18px;box-sizing:border-box;background:#ffffff;color:#1b1f27;border-radius:10px;box-shadow:0 10px 36px rgba(0,0,0,.45);overflow:hidden;";
-	heading.style.cssText = "margin:0;font-size:20px;line-height:1.3;";
 	toolbar.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;";
 	sortBar.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:wrap;";
 	listElement.style.cssText = "flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;";
-	statusElement.style.cssText = "margin:0;min-height:18px;font-size:13px;color:#8a1c1c;";
-	const headerRow = document.createElement("div");
-	headerRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
-	headerRow.appendChild(heading);
-	headerRow.appendChild(closeButton);
-	panel.appendChild(headerRow);
+	statusElement.style.cssText = `margin:0;min-height:18px;font-size:13px;color:${dialogTone.error};`;
+	statusElement.setAttribute("role", "alert");
 	toolbar.appendChild(addButton);
 	toolbar.appendChild(sortBar);
-	panel.appendChild(toolbar);
-	panel.appendChild(listElement);
-	panel.appendChild(statusElement);
-	root.appendChild(panel);
+	body.appendChild(toolbar);
+	body.appendChild(listElement);
+	body.appendChild(statusElement);
 	const previousMountPosition = mount.style.position;
 	if (previousMountPosition === "" || previousMountPosition === "static") mount.style.position = "relative";
 	mount.appendChild(root);
 	function styleButton(button, tone) {
-		const palette = {
-			primary: "background:#1f6feb;color:#ffffff;border:1px solid #1f6feb;",
-			plain: "background:#f2f4f8;color:#1b1f27;border:1px solid #ccd2de;",
-			danger: "background:#b42318;color:#ffffff;border:1px solid #b42318;",
-			active: "background:#d7e6ff;color:#0b3a82;border:1px solid #1f6feb;"
-		}[tone];
-		button.style.cssText = `${palette}padding:5px 10px;border-radius:6px;font-size:13px;cursor:pointer;`;
+		button.style.cssText = dialogButtonStyle(tone);
 	}
 	function run(operation) {
 		try {
@@ -835,13 +922,13 @@ function createDslFilesDialog(options) {
 	function renderRow(summary, text) {
 		const row = document.createElement("div");
 		row.setAttribute("data-dsl-file-id", summary.id);
-		row.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e2e6ee;border-radius:8px;";
+		row.style.cssText = `display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border:1px solid ${dialogTone.line};border-radius:8px;`;
 		if (renamingId === summary.id) {
 			const input = document.createElement("input");
 			input.type = "text";
 			input.value = summary.name;
 			input.setAttribute("data-rename-input", summary.id);
-			input.style.cssText = "flex:1;min-width:0;padding:5px 8px;border:1px solid #1f6feb;border-radius:6px;font-size:14px;";
+			input.style.cssText = `flex:1;min-width:0;padding:5px 8px;border:1px solid ${dialogTone.accent};border-radius:6px;font-size:14px;color:inherit;background:${dialogTone.field};`;
 			const commit = () => {
 				const nextName = input.value;
 				renamingId = null;
@@ -851,16 +938,17 @@ function createDslFilesDialog(options) {
 				const key = event.key;
 				if (key === "Enter") commit();
 				if (key === "Escape") {
+					event.stopPropagation();
 					renamingId = null;
 					render();
 				}
 			});
 			row.appendChild(input);
-			row.appendChild(createButton(text.confirm, "primary", commit));
-			row.appendChild(createButton(text.cancel, "plain", () => {
+			row.appendChild(markDialogAction(createButton(text.cancel, "plain", () => {
 				renamingId = null;
 				render();
-			}));
+			}), "cancel"));
+			row.appendChild(markDialogAction(createButton(text.confirm, "primary", commit), "confirm"));
 			return row;
 		}
 		const name = document.createElement("span");
@@ -868,22 +956,22 @@ function createDslFilesDialog(options) {
 		name.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;";
 		const date = document.createElement("span");
 		date.textContent = formatDate(summary.updatedAt);
-		date.style.cssText = "font-size:12px;color:#5a6172;white-space:nowrap;";
+		date.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;`;
 		const size = document.createElement("span");
 		size.textContent = formatSize(summary.byteLength);
-		size.style.cssText = "font-size:12px;color:#5a6172;white-space:nowrap;min-width:64px;text-align:right;";
+		size.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;min-width:64px;text-align:right;`;
 		row.appendChild(name);
 		row.appendChild(date);
 		row.appendChild(size);
 		if (confirmingRemovalId === summary.id) {
-			row.appendChild(createButton(text.confirmRemove, "danger", () => {
-				confirmingRemovalId = null;
-				mutate(() => options.onRemove(summary.id));
-			}));
-			row.appendChild(createButton(text.cancel, "plain", () => {
+			row.appendChild(markDialogAction(createButton(text.cancel, "plain", () => {
 				confirmingRemovalId = null;
 				render();
-			}));
+			}), "cancel"));
+			row.appendChild(markDialogAction(createButton(text.confirmRemove, "danger", () => {
+				confirmingRemovalId = null;
+				mutate(() => options.onRemove(summary.id));
+			}), "delete"));
 			return row;
 		}
 		row.appendChild(createButton(text.open, "primary", () => {
@@ -904,9 +992,7 @@ function createDslFilesDialog(options) {
 	function render() {
 		if (disposed) return;
 		const text = textFor$2(locales, locale);
-		heading.textContent = text.title;
-		closeButton.textContent = text.close;
-		closeButton.setAttribute("aria-label", text.close);
+		frame.setText(text.title, text.close);
 		addButton.textContent = text.add;
 		statusElement.textContent = status;
 		sortBar.replaceChildren();
@@ -915,15 +1001,12 @@ function createDslFilesDialog(options) {
 		if (summaries.length === 0) {
 			const empty = document.createElement("p");
 			empty.textContent = text.empty;
-			empty.style.cssText = "margin:8px 0;font-size:14px;color:#5a6172;";
+			empty.style.cssText = `margin:8px 0;font-size:14px;color:${dialogTone.muted};`;
 			listElement.appendChild(empty);
 		} else for (const summary of summaries) listElement.appendChild(renderRow(summary, text));
 	}
-	styleButton(closeButton, "plain");
 	styleButton(addButton, "primary");
-	closeButton.type = "button";
 	addButton.type = "button";
-	closeButton.addEventListener("click", () => hide());
 	addButton.addEventListener("click", () => {
 		mutate(() => options.onAdd());
 	});
@@ -950,6 +1033,7 @@ function createDslFilesDialog(options) {
 			if (nextLocale !== void 0) locale = nextLocale;
 			status = "";
 			root.style.display = "flex";
+			frame.focus();
 			await reload();
 			return locale;
 		},
@@ -1846,10 +1930,14 @@ function createExtensionCacheDialog(options) {
 	/** Whether the list on screen came from a listing that finished. See `render`. */
 	let listed = false;
 	let disposed = false;
-	const root = document.createElement("section");
-	const panel = document.createElement("div");
-	const heading = document.createElement("h1");
-	const closeButton = document.createElement("button");
+	const frame = createDialogFrame({
+		document,
+		rootAttribute: "data-turbowarp-title-menu-extension-cache",
+		size: "large",
+		onRequestClose: () => hide()
+	});
+	const root = frame.root;
+	const body = frame.body;
 	const toolbar = document.createElement("div");
 	const refreshButton = document.createElement("button");
 	const totalElement = document.createElement("p");
@@ -1857,41 +1945,24 @@ function createExtensionCacheDialog(options) {
 	const listElement = document.createElement("div");
 	const resultElement = document.createElement("p");
 	const statusElement = document.createElement("p");
-	root.setAttribute("data-turbowarp-title-menu-extension-cache", "true");
-	root.style.cssText = "position:absolute;inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.6);font-family:sans-serif;";
-	root.style.display = "none";
-	panel.style.cssText = "width:min(760px,96%);max-height:90%;display:flex;flex-direction:column;gap:10px;padding:18px;box-sizing:border-box;background:#ffffff;color:#1b1f27;border-radius:10px;box-shadow:0 10px 36px rgba(0,0,0,.45);overflow:hidden;";
-	heading.style.cssText = "margin:0;font-size:20px;line-height:1.3;";
 	toolbar.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;";
-	totalElement.style.cssText = "margin:0;font-size:13px;color:#1b1f27;";
-	noticeElement.style.cssText = "margin:0;padding:8px 10px;font-size:12px;line-height:1.5;color:#45506a;background:#f2f4f8;border:1px solid #ccd2de;border-radius:8px;";
+	totalElement.style.cssText = "margin:0;font-size:13px;";
+	noticeElement.style.cssText = `margin:0;padding:8px 10px;font-size:12px;line-height:1.5;background:${dialogTone.surface};border:1px solid ${dialogTone.line};border-radius:8px;`;
 	listElement.style.cssText = "flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;";
-	resultElement.style.cssText = "margin:0;min-height:18px;font-size:13px;color:#1f6feb;";
-	statusElement.style.cssText = "margin:0;min-height:18px;font-size:13px;color:#8a1c1c;";
-	const headerRow = document.createElement("div");
-	headerRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
-	headerRow.appendChild(heading);
-	headerRow.appendChild(closeButton);
-	panel.appendChild(headerRow);
+	resultElement.style.cssText = `margin:0;min-height:18px;font-size:13px;color:${dialogTone.accent};`;
+	statusElement.style.cssText = `margin:0;min-height:18px;font-size:13px;color:${dialogTone.error};`;
 	toolbar.appendChild(refreshButton);
 	toolbar.appendChild(totalElement);
-	panel.appendChild(toolbar);
-	panel.appendChild(noticeElement);
-	panel.appendChild(listElement);
-	panel.appendChild(resultElement);
-	panel.appendChild(statusElement);
-	root.appendChild(panel);
+	body.appendChild(toolbar);
+	body.appendChild(noticeElement);
+	body.appendChild(listElement);
+	body.appendChild(resultElement);
+	body.appendChild(statusElement);
 	const previousMountPosition = mount.style.position;
 	if (previousMountPosition === "" || previousMountPosition === "static") mount.style.position = "relative";
 	mount.appendChild(root);
 	function styleButton(button, tone) {
-		const palette = {
-			primary: "background:#1f6feb;color:#ffffff;border:1px solid #1f6feb;",
-			plain: "background:#f2f4f8;color:#1b1f27;border:1px solid #ccd2de;",
-			danger: "background:#b42318;color:#ffffff;border:1px solid #b42318;",
-			active: "background:#d7e6ff;color:#0b3a82;border:1px solid #1f6feb;"
-		}[tone];
-		button.style.cssText = `${palette}padding:5px 10px;border-radius:6px;font-size:13px;cursor:pointer;`;
+		button.style.cssText = dialogButtonStyle(tone);
 	}
 	function createButton(label, tone, onClick) {
 		const button = document.createElement("button");
@@ -1971,30 +2042,30 @@ function createExtensionCacheDialog(options) {
 	function renderDigestRow(digest, bucket, text) {
 		const row = document.createElement("div");
 		row.setAttribute("data-cache-digest", digest.key);
-		row.style.cssText = "display:flex;align-items:center;gap:8px;padding:6px 8px;margin-left:18px;border:1px solid #eef1f6;border-radius:6px;";
+		row.style.cssText = `display:flex;align-items:center;gap:8px;padding:6px 8px;margin-left:18px;border:1px solid ${dialogTone.line};border-radius:6px;`;
 		const key = document.createElement("span");
 		key.textContent = `${digest.key.slice(0, digestPreviewLength)}…`;
 		key.setAttribute("title", digest.key);
-		key.style.cssText = "flex:1;min-width:0;font-family:monospace;font-size:12px;color:#1b1f27;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+		key.style.cssText = "flex:1;min-width:0;font-family:monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
 		const used = document.createElement("span");
 		used.textContent = fill$1(text.lastUsed, { date: formatDate(digest.lastAccess) });
-		used.style.cssText = "font-size:12px;color:#5a6172;white-space:nowrap;";
+		used.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;`;
 		const size = document.createElement("span");
 		size.textContent = formatSize(digest.bytes);
 		size.setAttribute("title", fill$1(text.originalSize, { bytes: formatSize(digest.originalBytes) }));
-		size.style.cssText = "font-size:12px;color:#5a6172;white-space:nowrap;min-width:64px;text-align:right;";
+		size.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;min-width:64px;text-align:right;`;
 		row.appendChild(key);
 		row.appendChild(used);
 		row.appendChild(size);
 		if (confirmingDigest === digest.key) {
-			row.appendChild(createButton(text.confirmRelease, "danger", () => {
-				confirmingDigest = null;
-				release(() => options.onReleaseDigest(bucket, digest.key));
-			}));
-			row.appendChild(createButton(text.cancel, "plain", () => {
+			row.appendChild(markDialogAction(createButton(text.cancel, "plain", () => {
 				confirmingDigest = null;
 				render();
-			}));
+			}), "cancel"));
+			row.appendChild(markDialogAction(createButton(text.confirmRelease, "danger", () => {
+				confirmingDigest = null;
+				release(() => options.onReleaseDigest(bucket, digest.key));
+			}), "delete"));
 			return row;
 		}
 		row.appendChild(createButton(text.release, "plain", () => {
@@ -2007,7 +2078,7 @@ function createExtensionCacheDialog(options) {
 	function renderProjectRow(project, text) {
 		const row = document.createElement("div");
 		row.setAttribute("data-cache-bucket", project.bucket);
-		row.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e2e6ee;border-radius:8px;";
+		row.style.cssText = `display:flex;align-items:center;gap:8px;padding:8px;border:1px solid ${dialogTone.line};border-radius:8px;`;
 		const names = document.createElement("div");
 		names.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;";
 		const title = document.createElement("span");
@@ -2018,16 +2089,16 @@ function createExtensionCacheDialog(options) {
 			const uri = document.createElement("span");
 			uri.textContent = project.bucket;
 			uri.setAttribute("title", project.bucket);
-			uri.style.cssText = "font-size:11px;font-family:monospace;color:#5a6172;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+			uri.style.cssText = `font-size:11px;font-family:monospace;color:${dialogTone.muted};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
 			names.appendChild(uri);
 		}
 		row.appendChild(names);
 		const count = document.createElement("span");
 		count.textContent = fill$1(text.entryCount, { entries: String(project.entries) });
-		count.style.cssText = "font-size:12px;color:#5a6172;white-space:nowrap;";
+		count.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;`;
 		const size = document.createElement("span");
 		size.textContent = formatSize(project.bytes);
-		size.style.cssText = "font-size:12px;color:#5a6172;white-space:nowrap;min-width:64px;text-align:right;";
+		size.style.cssText = `font-size:12px;color:${dialogTone.muted};white-space:nowrap;min-width:64px;text-align:right;`;
 		row.appendChild(count);
 		row.appendChild(size);
 		const expanded = expandedBucket === project.bucket;
@@ -2036,14 +2107,14 @@ function createExtensionCacheDialog(options) {
 		expandButton.setAttribute("aria-expanded", expanded ? "true" : "false");
 		row.appendChild(expandButton);
 		if (confirmingBucket === project.bucket) {
-			row.appendChild(createButton(text.confirmRelease, "danger", () => {
-				confirmingBucket = null;
-				release(() => options.onReleaseProject(project.bucket));
-			}));
-			row.appendChild(createButton(text.cancel, "plain", () => {
+			row.appendChild(markDialogAction(createButton(text.cancel, "plain", () => {
 				confirmingBucket = null;
 				render();
-			}));
+			}), "cancel"));
+			row.appendChild(markDialogAction(createButton(text.confirmRelease, "danger", () => {
+				confirmingBucket = null;
+				release(() => options.onReleaseProject(project.bucket));
+			}), "delete"));
 			return row;
 		}
 		row.appendChild(createButton(text.release, "plain", () => {
@@ -2056,9 +2127,7 @@ function createExtensionCacheDialog(options) {
 	function render() {
 		if (disposed) return;
 		const text = textFor$1(locales, locale);
-		heading.textContent = text.title;
-		closeButton.textContent = text.close;
-		closeButton.setAttribute("aria-label", text.close);
+		frame.setText(text.title, text.close);
 		refreshButton.textContent = text.refresh;
 		noticeElement.textContent = text.notice;
 		totalElement.textContent = fill$1(text.total, {
@@ -2072,7 +2141,7 @@ function createExtensionCacheDialog(options) {
 			if (!listed) return;
 			const empty = document.createElement("p");
 			empty.textContent = text.empty;
-			empty.style.cssText = "margin:8px 0;font-size:14px;color:#5a6172;";
+			empty.style.cssText = `margin:8px 0;font-size:14px;color:${dialogTone.muted};`;
 			listElement.appendChild(empty);
 			return;
 		}
@@ -2082,11 +2151,8 @@ function createExtensionCacheDialog(options) {
 			for (const digest of digests) listElement.appendChild(renderDigestRow(digest, project.bucket, text));
 		}
 	}
-	styleButton(closeButton, "plain");
 	styleButton(refreshButton, "primary");
-	closeButton.type = "button";
 	refreshButton.type = "button";
-	closeButton.addEventListener("click", () => hide());
 	refreshButton.addEventListener("click", () => {
 		result = "";
 		status = "";
@@ -2116,6 +2182,7 @@ function createExtensionCacheDialog(options) {
 			status = "";
 			result = "";
 			root.style.display = "flex";
+			frame.focus();
 			await reloadSafely();
 			return locale;
 		},
@@ -2157,11 +2224,18 @@ var sortColumns = [
 	"size",
 	"lastAccess"
 ];
-/** Colors as variables, so one sheet serves both schemes and `auto` can follow the browser. */
+/**
+* Colours as variables over the GUI's theme tokens. The frame itself (header, border, corners,
+* backdrop) belongs to `dialog-frame.ts`; this sheet only colours the controls inside it. A host
+* that passes `dark` without setting the GUI tokens still gets dark defaults.
+*/
+var lightDefaults = "--tm-bg:var(--ui-modal-background,#fff);--tm-fg:var(--ui-modal-foreground,#575e75);--tm-muted:var(--text-primary-transparent,hsla(225,15%,40%,.75));--tm-line:var(--ui-black-transparent,hsla(0,0%,0%,.15));--tm-soft:var(--input-background,#fff);--tm-accent:var(--looks-secondary,#855cd6);--tm-danger:var(--error-primary,#d9363e);--tm-error:var(--error-primary,#d9363e);--tm-selected:var(--ui-secondary,hsla(215,100%,95%,1))";
+var darkDefaults = "--tm-bg:var(--ui-modal-background,#111);--tm-fg:var(--ui-modal-foreground,#eee);--tm-muted:var(--text-primary-transparent,#eeeb);--tm-line:var(--ui-black-transparent,#ffffff26);--tm-soft:var(--input-background,#1e1e1e);--tm-accent:var(--looks-secondary,#b49cf0);--tm-danger:var(--error-primary,#ff8a8a);--tm-error:var(--error-primary,#ffb3b3);--tm-selected:var(--ui-secondary,#1e1e1e)";
 var styleSheet = `
-[${rootAttribute}]{--tm-bg:#fff;--tm-fg:#1b1f27;--tm-muted:#5a6172;--tm-line:#e2e6ee;--tm-soft:#f2f4f8;--tm-accent:#1f6feb;--tm-danger:#b42318;--tm-error:#8a1c1c;--tm-selected:#e8f0ff}
-[${rootAttribute}][data-color-scheme=dark]{--tm-bg:#1d2129;--tm-fg:#e6e9ef;--tm-muted:#a3abbd;--tm-line:#363c49;--tm-soft:#272c36;--tm-accent:#6ea8ff;--tm-danger:#f97066;--tm-error:#ffb4ab;--tm-selected:#23324d}
-@media (prefers-color-scheme: dark){[${rootAttribute}][data-color-scheme=auto]{--tm-bg:#1d2129;--tm-fg:#e6e9ef;--tm-muted:#a3abbd;--tm-line:#363c49;--tm-soft:#272c36;--tm-accent:#6ea8ff;--tm-danger:#f97066;--tm-error:#ffb4ab;--tm-selected:#23324d}}
+[${rootAttribute}]{${lightDefaults}}
+[${rootAttribute}][data-color-scheme=dark]{${darkDefaults}}
+@media (prefers-color-scheme: dark){[${rootAttribute}][data-color-scheme=auto]{${darkDefaults}}}
+[${rootAttribute}] [data-dialog-panel]{color:var(--tm-fg);background:var(--tm-bg)}
 [${rootAttribute}] button,[${rootAttribute}] input,[${rootAttribute}] select{font:inherit;color:var(--tm-fg);background:var(--tm-soft);border:1px solid var(--tm-line);border-radius:6px;padding:4px 8px}
 [${rootAttribute}] button:focus-visible,[${rootAttribute}] input:focus-visible,[${rootAttribute}] select:focus-visible{outline:2px solid var(--tm-accent);outline-offset:1px}
 [${rootAttribute}] button[data-tone=danger]{background:var(--tm-danger);border-color:var(--tm-danger);color:#fff}
@@ -2225,26 +2299,18 @@ function createCacheManagerDialog(options) {
 	let generation = 0;
 	let presentation = 0;
 	let disposed = false;
-	const root = document.createElement("section");
 	const viewport = mount === document.body || mount === document.documentElement;
-	root.setAttribute(rootAttribute, "true");
+	const frame = createDialogFrame({
+		document,
+		rootAttribute,
+		size: "large",
+		viewport,
+		onRequestClose: () => hide()
+	});
+	const root = frame.root;
 	root.setAttribute("data-color-scheme", options.colorScheme ?? "auto");
-	root.setAttribute("role", "dialog");
-	root.setAttribute("aria-modal", "true");
-	root.style.cssText = `position:${viewport ? "fixed" : "absolute"};inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.6);font-family:sans-serif;`;
-	root.style.display = "none";
 	const style = document.createElement("style");
 	style.textContent = styleSheet;
-	const panel = document.createElement("div");
-	panel.style.cssText = "width:min(980px,98%);max-height:92%;display:flex;flex-direction:column;gap:8px;padding:16px;box-sizing:border-box;background:var(--tm-bg);color:var(--tm-fg);border-radius:10px;box-shadow:0 10px 36px rgba(0,0,0,.45);overflow:hidden;";
-	const header = document.createElement("div");
-	header.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
-	const heading = document.createElement("h1");
-	heading.style.cssText = "margin:0;font-size:20px;";
-	heading.setAttribute("id", "tm-cache-manager-title");
-	root.setAttribute("aria-labelledby", "tm-cache-manager-title");
-	const closeButton = document.createElement("button");
-	closeButton.type = "button";
 	const notice = document.createElement("p");
 	notice.className = "tm-muted";
 	notice.style.cssText = "margin:0;line-height:1.5;";
@@ -2272,10 +2338,9 @@ function createCacheManagerDialog(options) {
 	const statusLine = document.createElement("p");
 	statusLine.setAttribute("role", "alert");
 	statusLine.style.cssText = "margin:0;min-height:18px;font-size:13px;color:var(--tm-error);";
-	header.append(heading, closeButton);
 	filters.append(searchInput, kindSelect, projectSelect, refreshButton);
-	panel.append(header, notice, filters, summary, selectionBar, tableBox, resultLine, statusLine);
-	root.append(style, panel);
+	frame.body.append(notice, filters, summary, selectionBar, tableBox, resultLine, statusLine);
+	root.appendChild(style);
 	const previousMountPosition = mount.style.position;
 	if (!viewport && (previousMountPosition === "" || previousMountPosition === "static")) mount.style.position = "relative";
 	mount.appendChild(root);
@@ -2614,9 +2679,7 @@ function createCacheManagerDialog(options) {
 		].find((attribute) => active.hasAttribute(attribute)) : void 0;
 		const focusValue = focusAttribute ? active?.getAttribute(focusAttribute) : void 0;
 		const text = textFor(locales, locale);
-		heading.textContent = text.title;
-		closeButton.textContent = text.close;
-		closeButton.setAttribute("aria-label", text.close);
+		frame.setText(text.title, text.close);
 		refreshButton.textContent = text.refresh;
 		refreshButton.disabled = busy;
 		notice.textContent = text.notice;
@@ -2656,12 +2719,13 @@ function createCacheManagerDialog(options) {
 				}));
 				line.setAttribute("data-cache-selection", "true");
 				selectionBar.appendChild(line);
-				if (confirming) selectionBar.append(button(fill(text.confirmRelease, { uses: String(estimate.uses) }), () => void releaseSelected(), {
-					"data-tone": "danger",
-					"data-cache-confirm": "true"
-				}), button(text.cancel, () => {
+				if (confirming) selectionBar.append(button(text.cancel, () => {
 					confirming = false;
 					render();
+				}, { "data-dialog-action": "cancel" }), button(fill(text.confirmRelease, { uses: String(estimate.uses) }), () => void releaseSelected(), {
+					"data-tone": "danger",
+					"data-dialog-action": "delete",
+					"data-cache-confirm": "true"
 				}));
 				else selectionBar.appendChild(button(text.release, () => {
 					confirming = true;
@@ -2707,14 +2771,9 @@ function createCacheManagerDialog(options) {
 		status = "";
 		reload();
 	});
-	closeButton.addEventListener("click", () => hide());
 	root.addEventListener("keydown", (event) => {
 		const keyboard = event;
-		if (keyboard.key === "Escape") {
-			event.preventDefault();
-			event.stopPropagation();
-			hide();
-		} else if (keyboard.key === "Tab") {
+		if (keyboard.key === "Tab") {
 			const controls = [...root.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled])")];
 			const next = keyboard.shiftKey ? controls.at(-1) : controls[0];
 			const boundary = keyboard.shiftKey ? controls[0] : controls.at(-1);
@@ -2758,6 +2817,7 @@ function createCacheManagerDialog(options) {
 			status = "";
 			result = "";
 			root.style.display = "flex";
+			frame.focus();
 			await reload();
 			return locale;
 		},
@@ -2803,6 +2863,15 @@ function openWebsite(url) {
 	if (typeof opener === "function") opener(url, "_blank", "noopener,noreferrer");
 	else if (globalThis.location) globalThis.location.href = url;
 }
+var closeIcon = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E\")";
+/**
+* The title screen a project shows on its own stage.
+*
+* Unlike the manager dialogs (`dialog-frame.ts`), this one keeps the project's title-screen look
+* rather than the editor's modal: it is part of the work being presented, shown in the player and
+* in a packaged project as much as in an editor. It still follows the shared close rules: the ×
+* is drawn, not a letter, its name is the translated close label, and Esc does what × does.
+*/
 function createTitleDialog(options) {
 	const document = requireDocument(options.document ?? globalThis.document);
 	const mount = requireElement(options.mount ?? document.body, "mount");
@@ -2821,14 +2890,17 @@ function createTitleDialog(options) {
 	root.style.cssText = "position:absolute;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;box-sizing:border-box;background:rgba(0,0,0,.35);font-family:sans-serif;";
 	panel.style.cssText = "position:relative;box-sizing:border-box;width:min(88%,420px);padding:36px 28px 28px;text-align:center;background:#f4fffb;border:1px solid #007d66;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.3);color:#006b58;";
 	language.style.cssText = "position:absolute;top:14px;left:16px;border:0;background:transparent;color:#007d66;font-size:14px;cursor:pointer;";
-	close.style.cssText = "position:absolute;top:12px;right:12px;width:32px;height:32px;border:0;border-radius:50%;background:#007d66;color:#fff;font-size:22px;line-height:28px;cursor:pointer;";
+	close.style.cssText = "position:absolute;top:12px;right:12px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#007d66;color:#fff;cursor:pointer;";
 	heading.style.cssText = "margin:0 24px 8px;font-size:30px;font-weight:600;line-height:1.15;";
 	meta.style.cssText = "margin:0 0 22px;font-size:14px;line-height:1.4;";
 	website.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;border:0;border-radius:10px;background:#007d66;color:#fff;font-size:16px;cursor:pointer;";
 	language.type = "button";
 	close.type = "button";
 	website.type = "button";
-	close.textContent = "x";
+	const closeGlyph = document.createElement("span");
+	closeGlyph.setAttribute("aria-hidden", "true");
+	closeGlyph.style.cssText = `display:block;width:14px;height:14px;background-color:currentColor;-webkit-mask:${closeIcon} center/contain no-repeat;mask:${closeIcon} center/contain no-repeat;`;
+	close.appendChild(closeGlyph);
 	panel.append(language, close, heading, meta, website);
 	root.appendChild(panel);
 	const restoreMount = ensureRelativeMount(mount);
@@ -2864,6 +2936,13 @@ function createTitleDialog(options) {
 	website.addEventListener("click", handleWebsite);
 	close.addEventListener("click", handleClose);
 	language.addEventListener("click", handleLanguage);
+	const handleKeyDown = (event) => {
+		if (event.key !== "Escape" || root.style.display === "none") return;
+		event.preventDefault();
+		event.stopPropagation();
+		handleClose();
+	};
+	root.addEventListener("keydown", handleKeyDown);
 	function show(nextLocale = locale) {
 		if (disposed) throw new TypeError("title dialog is disposed");
 		locale = nextLocale;
@@ -2886,6 +2965,7 @@ function createTitleDialog(options) {
 		website.removeEventListener("click", handleWebsite);
 		close.removeEventListener("click", handleClose);
 		language.removeEventListener("click", handleLanguage);
+		root.removeEventListener("keydown", handleKeyDown);
 		root.remove();
 		restoreMount();
 	}
