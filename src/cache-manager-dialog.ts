@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import {createDialogFrame} from './dialog-frame.js';
 import {isRecord, requireDocument, requireElement} from './dom.js';
 import {
   cacheAssetTotals,
@@ -163,11 +164,20 @@ const rootAttribute = 'data-turbowarp-title-menu-cache-manager';
 const kindKeys = ['costume', 'backdrop', 'sound', 'document', 'extension', 'other', 'unknown'] as const;
 const sortColumns: readonly CacheAssetSortColumn[] = ['name', 'kind', 'project', 'size', 'lastAccess'];
 
-/** Colors as variables, so one sheet serves both schemes and `auto` can follow the browser. */
+/**
+ * Colours as variables over the GUI's theme tokens. The frame itself (header, border, corners,
+ * backdrop) belongs to `dialog-frame.ts`; this sheet only colours the controls inside it. A host
+ * that passes `dark` without setting the GUI tokens still gets dark defaults.
+ */
+const lightDefaults =
+  '--tm-bg:var(--ui-modal-background,#fff);--tm-fg:var(--ui-modal-foreground,#575e75);--tm-muted:var(--text-primary-transparent,hsla(225,15%,40%,.75));--tm-line:var(--ui-black-transparent,hsla(0,0%,0%,.15));--tm-soft:var(--input-background,#fff);--tm-accent:var(--looks-secondary,#855cd6);--tm-danger:var(--error-primary,#d9363e);--tm-error:var(--error-primary,#d9363e);--tm-selected:var(--ui-secondary,hsla(215,100%,95%,1))';
+const darkDefaults =
+  '--tm-bg:var(--ui-modal-background,#111);--tm-fg:var(--ui-modal-foreground,#eee);--tm-muted:var(--text-primary-transparent,#eeeb);--tm-line:var(--ui-black-transparent,#ffffff26);--tm-soft:var(--input-background,#1e1e1e);--tm-accent:var(--looks-secondary,#b49cf0);--tm-danger:var(--error-primary,#ff8a8a);--tm-error:var(--error-primary,#ffb3b3);--tm-selected:var(--ui-secondary,#1e1e1e)';
 const styleSheet = `
-[${rootAttribute}]{--tm-bg:#fff;--tm-fg:#1b1f27;--tm-muted:#5a6172;--tm-line:#e2e6ee;--tm-soft:#f2f4f8;--tm-accent:#1f6feb;--tm-danger:#b42318;--tm-error:#8a1c1c;--tm-selected:#e8f0ff}
-[${rootAttribute}][data-color-scheme=dark]{--tm-bg:#1d2129;--tm-fg:#e6e9ef;--tm-muted:#a3abbd;--tm-line:#363c49;--tm-soft:#272c36;--tm-accent:#6ea8ff;--tm-danger:#f97066;--tm-error:#ffb4ab;--tm-selected:#23324d}
-@media (prefers-color-scheme: dark){[${rootAttribute}][data-color-scheme=auto]{--tm-bg:#1d2129;--tm-fg:#e6e9ef;--tm-muted:#a3abbd;--tm-line:#363c49;--tm-soft:#272c36;--tm-accent:#6ea8ff;--tm-danger:#f97066;--tm-error:#ffb4ab;--tm-selected:#23324d}}
+[${rootAttribute}]{${lightDefaults}}
+[${rootAttribute}][data-color-scheme=dark]{${darkDefaults}}
+@media (prefers-color-scheme: dark){[${rootAttribute}][data-color-scheme=auto]{${darkDefaults}}}
+[${rootAttribute}] [data-dialog-panel]{color:var(--tm-fg);background:var(--tm-bg)}
 [${rootAttribute}] button,[${rootAttribute}] input,[${rootAttribute}] select{font:inherit;color:var(--tm-fg);background:var(--tm-soft);border:1px solid var(--tm-line);border-radius:6px;padding:4px 8px}
 [${rootAttribute}] button:focus-visible,[${rootAttribute}] input:focus-visible,[${rootAttribute}] select:focus-visible{outline:2px solid var(--tm-accent);outline-offset:1px}
 [${rootAttribute}] button[data-tone=danger]{background:var(--tm-danger);border-color:var(--tm-danger);color:#fff}
@@ -241,30 +251,20 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
   let presentation = 0;
   let disposed = false;
 
-  const root = document.createElement('section');
   // Editor hosts often absolutely position their entire app, leaving body with no height.
   // A body-mounted manager must use the viewport; stage-mounted managers use their mount.
   const viewport = mount === document.body || mount === document.documentElement;
-  root.setAttribute(rootAttribute, 'true');
+  const frame = createDialogFrame({
+    document,
+    rootAttribute,
+    size: 'large',
+    viewport,
+    onRequestClose: () => hide()
+  });
+  const root = frame.root;
   root.setAttribute('data-color-scheme', options.colorScheme ?? 'auto');
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-modal', 'true');
-  root.style.cssText =
-    `position:${viewport ? 'fixed' : 'absolute'};inset:0;z-index:2147483646;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.6);font-family:sans-serif;`;
-  root.style.display = 'none';
   const style = document.createElement('style');
   style.textContent = styleSheet;
-  const panel = document.createElement('div');
-  panel.style.cssText =
-    'width:min(980px,98%);max-height:92%;display:flex;flex-direction:column;gap:8px;padding:16px;box-sizing:border-box;background:var(--tm-bg);color:var(--tm-fg);border-radius:10px;box-shadow:0 10px 36px rgba(0,0,0,.45);overflow:hidden;';
-  const header = document.createElement('div');
-  header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
-  const heading = document.createElement('h1');
-  heading.style.cssText = 'margin:0;font-size:20px;';
-  heading.setAttribute('id', 'tm-cache-manager-title');
-  root.setAttribute('aria-labelledby', 'tm-cache-manager-title');
-  const closeButton = document.createElement('button');
-  closeButton.type = 'button';
   const notice = document.createElement('p');
   notice.className = 'tm-muted';
   notice.style.cssText = 'margin:0;line-height:1.5;';
@@ -293,10 +293,9 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
   statusLine.setAttribute('role', 'alert');
   statusLine.style.cssText = 'margin:0;min-height:18px;font-size:13px;color:var(--tm-error);';
 
-  header.append(heading, closeButton);
   filters.append(searchInput, kindSelect, projectSelect, refreshButton);
-  panel.append(header, notice, filters, summary, selectionBar, tableBox, resultLine, statusLine);
-  root.append(style, panel);
+  frame.body.append(notice, filters, summary, selectionBar, tableBox, resultLine, statusLine);
+  root.appendChild(style);
   const previousMountPosition = mount.style.position;
   if (!viewport && (previousMountPosition === '' || previousMountPosition === 'static')) mount.style.position = 'relative';
   mount.appendChild(root);
@@ -650,9 +649,7 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
       .find(attribute => active.hasAttribute(attribute)) : undefined;
     const focusValue = focusAttribute ? active?.getAttribute(focusAttribute) : undefined;
     const text = textFor(locales, locale);
-    heading.textContent = text.title;
-    closeButton.textContent = text.close;
-    closeButton.setAttribute('aria-label', text.close);
+    frame.setText(text.title, text.close);
     refreshButton.textContent = text.refresh;
     refreshButton.disabled = busy;
     notice.textContent = text.notice;
@@ -696,13 +693,14 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
         selectionBar.appendChild(line);
         if (confirming) {
           selectionBar.append(
-            button(fill(text.confirmRelease, {uses: String(estimate.uses)}), () => void releaseSelected(), {
-              'data-tone': 'danger',
-              'data-cache-confirm': 'true'
-            }),
             button(text.cancel, () => {
               confirming = false;
               render();
+            }, {'data-dialog-action': 'cancel'}),
+            button(fill(text.confirmRelease, {uses: String(estimate.uses)}), () => void releaseSelected(), {
+              'data-tone': 'danger',
+              'data-dialog-action': 'delete',
+              'data-cache-confirm': 'true'
             })
           );
         } else {
@@ -751,14 +749,10 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
     status = '';
     void reload();
   });
-  closeButton.addEventListener('click', () => hide());
+  // Esc and × are the frame's; the manager keeps keyboard focus inside itself.
   root.addEventListener('keydown', (event: Event) => {
     const keyboard = event as KeyboardEvent;
-    if (keyboard.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      hide();
-    } else if (keyboard.key === 'Tab') {
+    if (keyboard.key === 'Tab') {
       const controls = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled])')];
       const next = keyboard.shiftKey ? controls.at(-1) : controls[0];
       const boundary = keyboard.shiftKey ? controls[0] : controls.at(-1);
@@ -806,6 +800,7 @@ export function createCacheManagerDialog(options: CacheManagerDialogOptions): Ca
       status = '';
       result = '';
       root.style.display = 'flex';
+      frame.focus();
       await reload();
       return locale;
     },

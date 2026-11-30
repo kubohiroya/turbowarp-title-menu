@@ -52,6 +52,17 @@ function openWebsite(url: string): void {
   }
 }
 
+const closeIcon =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E\")";
+
+/**
+ * The title screen a project shows on its own stage.
+ *
+ * Unlike the manager dialogs (`dialog-frame.ts`), this one keeps the project's title-screen look
+ * rather than the editor's modal: it is part of the work being presented, shown in the player and
+ * in a packaged project as much as in an editor. It still follows the shared close rules: the ×
+ * is drawn, not a letter, its name is the translated close label, and Esc does what × does.
+ */
 export function createTitleDialog(options: TitleDialogOptions): TitleDialog {
   const document = requireDocument(options.document ?? globalThis.document);
   const mount = requireElement(options.mount ?? document.body, 'mount');
@@ -75,7 +86,7 @@ export function createTitleDialog(options: TitleDialogOptions): TitleDialog {
   language.style.cssText =
     'position:absolute;top:14px;left:16px;border:0;background:transparent;color:#007d66;font-size:14px;cursor:pointer;';
   close.style.cssText =
-    'position:absolute;top:12px;right:12px;width:32px;height:32px;border:0;border-radius:50%;background:#007d66;color:#fff;font-size:22px;line-height:28px;cursor:pointer;';
+    'position:absolute;top:12px;right:12px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#007d66;color:#fff;cursor:pointer;';
   heading.style.cssText = 'margin:0 24px 8px;font-size:30px;font-weight:600;line-height:1.15;';
   meta.style.cssText = 'margin:0 0 22px;font-size:14px;line-height:1.4;';
   website.style.cssText =
@@ -83,7 +94,10 @@ export function createTitleDialog(options: TitleDialogOptions): TitleDialog {
   language.type = 'button';
   close.type = 'button';
   website.type = 'button';
-  close.textContent = 'x';
+  const closeGlyph = document.createElement('span');
+  closeGlyph.setAttribute('aria-hidden', 'true');
+  closeGlyph.style.cssText = `display:block;width:14px;height:14px;background-color:currentColor;-webkit-mask:${closeIcon} center/contain no-repeat;mask:${closeIcon} center/contain no-repeat;`;
+  close.appendChild(closeGlyph);
 
   panel.append(language, close, heading, meta, website);
   root.appendChild(panel);
@@ -124,6 +138,13 @@ export function createTitleDialog(options: TitleDialogOptions): TitleDialog {
   website.addEventListener('click', handleWebsite);
   close.addEventListener('click', handleClose);
   language.addEventListener('click', handleLanguage);
+  const handleKeyDown = (event: Event): void => {
+    if ((event as KeyboardEvent).key !== 'Escape' || root.style.display === 'none') return;
+    event.preventDefault();
+    event.stopPropagation();
+    handleClose();
+  };
+  root.addEventListener('keydown', handleKeyDown);
 
   function show(nextLocale = locale): TitleMenuLocale {
     if (disposed) throw new TypeError('title dialog is disposed');
@@ -150,6 +171,7 @@ export function createTitleDialog(options: TitleDialogOptions): TitleDialog {
     website.removeEventListener('click', handleWebsite);
     close.removeEventListener('click', handleClose);
     language.removeEventListener('click', handleLanguage);
+    root.removeEventListener('keydown', handleKeyDown);
     root.remove();
     restoreMount();
   }

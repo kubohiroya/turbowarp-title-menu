@@ -72,3 +72,47 @@ for (const mounted of ['body', 'stage'] as const) {
     await expect(manager).toBeHidden();
   });
 }
+
+test('cache manager takes the GUI modal frame and falls back to defaults without GUI tokens', async t => {
+  const browser = await chromium.launch({headless: true});
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 1200, height: 800}});
+  page.setDefaultTimeout(5000);
+  await page.setContent('<!doctype html><body></body>');
+  await page.addScriptTag({content: script.code});
+  await page.evaluate(async () => {
+    const library = (globalThis as unknown as {CacheLibrary: typeof import('../src/composition.js')}).CacheLibrary;
+    const dialog = library.createCacheManagerDialog({
+      locales: library.cacheManagerLocales,
+      colorScheme: 'light',
+      listAssets: async () => [],
+      onRelease: async () => ({released: 0, freed: 0})
+    });
+    await dialog.show('ja');
+  });
+  const manager = page.locator('[data-turbowarp-title-menu-cache-manager]');
+  const panel = manager.locator('[data-dialog-panel]');
+  const header = manager.locator('[data-dialog-header]');
+  const close = header.getByRole('button', {name: '閉じる', exact: true});
+  assert.deepEqual(await panel.evaluate(element => {
+    const style = getComputedStyle(element);
+    return [style.borderTopWidth, style.borderTopLeftRadius, style.backgroundColor];
+  }), ['4px', '8px', 'rgb(255, 255, 255)']);
+  assert.deepEqual(await header.evaluate(element => {
+    const style = getComputedStyle(element);
+    return [style.backgroundColor, style.color, style.justifyContent];
+  }), ['rgb(133, 92, 214)', 'rgb(255, 255, 255)', 'center']);
+  assert.equal(await close.evaluate(element => getComputedStyle(element).borderRadius), '50%');
+  assert.equal(await close.textContent(), '');
+  assert.equal(await manager.locator('[data-dialog-body]').evaluate(element => getComputedStyle(element).padding), '24px 36px');
+  await expect(close).toBeFocused();
+  if (process.env.TM_SCREENSHOT) await page.screenshot({path: process.env.TM_SCREENSHOT});
+  // The backdrop does not close; Esc does.
+  await page.mouse.click(5, 5);
+  await expect(manager).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(manager).toBeVisible();
+  await close.focus();
+  await page.keyboard.press('Escape');
+  await expect(manager).toBeHidden();
+});
