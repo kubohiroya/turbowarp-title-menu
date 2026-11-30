@@ -89,7 +89,7 @@
     "vitest": "^4.1.10"
   },
   "dependencies": {
-    "@kubohiroya/turbowarp-app-shell": "0.6.1",
+    "@kubohiroya/turbowarp-app-shell": "0.6.2",
     "@kubohiroya/turbowarp-extension-loader": "0.18.1"
   },
   "turbowarpExtension": {
