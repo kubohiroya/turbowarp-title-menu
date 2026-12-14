@@ -250,6 +250,7 @@ IndexedDBに保管しているDSLファイルの件数を返します。
 | 作品のタイトル | キャッシュはタイトルを持ちません。作品のURIは、作品名を変えてもアドレスが変わらないよう意図的に不透明にしてあります。`label cached project [URI] as [TITLE]` でURIの横に出す読める名前を登録します。登録がない行は、ないと明示します。 |
 | 共有のキャッシュ | カタログが指定したバイト列はどの作品のものでもないため、最初に取得した作品の責任にせず、独立した行として一覧します。この行も他と同じように手放せます。 |
 | キャッシュの読み取り失敗 | 一覧の取得に失敗したときは、空の一覧ではなく失敗を表示します。「キャッシュは空」と「キャッシュを読めなかった」は別の主張です。失敗は `last DSL storage error` からも読めます。 |
+| 開いたソースの DOM イベント | DSL ファイル管理でファイルを開くと `window` に `turbowarp-title-menu:dsl-open` が、`reload the opened DSL source` を実行すると `turbowarp-title-menu:dsl-reload` が発行されます。どちらも `detail: {record}`（保存されたファイルの `id`・`name`・`source`・`byteLength`・`savedAt`・`updatedAt`）を持ちます。VM の外に独自の実行環境を持つパッケージ済みのホストは、Scratch のハットの代わりにこのイベントを待てます。名前は `dslOpenEventName` と `dslReloadEventName` として export しています。 |
 
 ## Composition API
 
@@ -271,6 +272,8 @@ import {
 機能拡張キャッシュも同じように組み込めます。キャッシュのデータベースをこのパッケージが名前で開くことはありません。
 すべての操作は`@kubohiroya/turbowarp-extension-loader/indexeddb-cache`を通します。
 どこに何の形で置かれているかを知っているのはLoaderだけ、という状態を保つためです。
+
+`createDslStore(options)` は `databaseName`（既定は `turbowarp-title-menu`）、`maxSourceBytes`（既定は 1 MiB）、`maxFileCount`（既定は 64）を受け取り、テスト用に `indexedDB`・`now`・`createId` も渡せます。store は `list(sort?)`・`count()`・`get(id)`・`save({name, source})`・`rename(id, name)`・`remove(id)`・`clear()`・`lastOpened()`・`markOpened(id)`・`close()` を持ちます。`save` は同じ名前のファイルをその場で更新します。拒否された操作は `DslStoreError` を投げ、`code` は `unavailable`・`invalid-name`・`invalid-source`・`name-taken`・`too-large`・`too-many`・`not-found`・`quota`・`failed` のいずれかです。`defaultDslSort` は更新日時の新しい順、`readDslFile(file, maxSourceBytes?)` はブラウザーの `File` を同じサイズ確認つきで `{name, source}` に読みます。
 
 詳しい例は[英語版README](README.md#composition-api)を参照してください。
 

@@ -282,6 +282,7 @@ Records a readable title to show beside a project URI in the extension cache man
 | Project titles | The cache has no titles, and a project URI is deliberately opaque so that renaming a project does not rename its address. `label cached project [URI] as [TITLE]` records a readable name to show beside the URI; a row with no recorded title says so. |
 | The shared cache bucket | Bytes the catalog pinned belong to no one project, so they are listed under their own row rather than charged to whichever project fetched them first. That row can be released like any other. |
 | Cache failures | A listing that fails shows the failure instead of an empty list, because "nothing is cached" and "the cache could not be read" are different claims. Failures are also reported by `last DSL storage error`. |
+| DOM events for an opened source | Opening a file from the DSL file manager dispatches a `turbowarp-title-menu:dsl-open` event on `window`, and `reload the opened DSL source` dispatches `turbowarp-title-menu:dsl-reload`. Both carry `detail: {record}` (the stored file's `id`, `name`, `source`, `byteLength`, `savedAt` and `updatedAt`). A packaged host with its own runtime outside the VM can listen for them instead of using the Scratch hat. The names are exported as `dslOpenEventName` and `dslReloadEventName`. |
 | Project stop | The controls remain explicit UI overlays; consumers can dispose Composition API instances when their runtime ends. |
 
 ## Composition API
@@ -341,6 +342,8 @@ const menu = createApplicationMenu({
 
 menu.show('en');
 ```
+
+`createDslStore(options)` takes `databaseName` (default `turbowarp-title-menu`), `maxSourceBytes` (default 1 MiB), `maxFileCount` (default 64), and `indexedDB`, `now` and `createId` for tests. Its store has `list(sort?)`, `count()`, `get(id)`, `save({name, source})`, `rename(id, name)`, `remove(id)`, `clear()`, `lastOpened()`, `markOpened(id)` and `close()`. `save` updates a file of the same name in place. A refused operation throws a `DslStoreError` whose `code` is one of `unavailable`, `invalid-name`, `invalid-source`, `name-taken`, `too-large`, `too-many`, `not-found`, `quota` or `failed`. `defaultDslSort` is `updatedAt`, newest first, and `readDslFile(file, maxSourceBytes?)` reads a browser `File` into `{name, source}` with the same size check.
 
 The extension cache manager is composed the same way. The cache itself is never opened by name
 here: every operation goes through `@kubohiroya/turbowarp-extension-loader/indexeddb-cache`, so the
