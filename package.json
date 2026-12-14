@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-title-menu",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "description": "Reusable title, application menu, and DSL source storage controls for TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",
@@ -77,8 +77,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@kubohiroya/turbowarp-extension-manifest": "0.9.1",
-    "@kubohiroya/vite-plugin-turbowarp-extension": "0.12.0",
+    "@kubohiroya/turbowarp-extension-manifest": "^0.10.2",
+    "@kubohiroya/vite-plugin-turbowarp-extension": "^1.0.2",
     "@playwright/test": "1.65.1",
     "@types/node": "^24.13.3",
     "eslint": "^9.39.5",
@@ -89,8 +89,8 @@
     "vitest": "^4.1.10"
   },
   "dependencies": {
-    "@kubohiroya/turbowarp-app-shell": "0.6.2",
-    "@kubohiroya/turbowarp-extension-loader": "0.18.1"
+    "@kubohiroya/turbowarp-app-shell": "^0.6.4",
+    "@kubohiroya/turbowarp-extension-loader": "^0.19.2"
   },
   "turbowarpExtension": {
     "resourceDeclaration": {
