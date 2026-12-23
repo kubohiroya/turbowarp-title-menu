@@ -14,11 +14,11 @@ Reusable title, application menu, and DSL source storage controls for TurboWarp 
 
 ## Minimal demo
 
-[Open in TurboWarp Editor](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-title-menu%2Fsamples%2Fchoose-menu-action.sb3) · [Download SB3](https://kubohiroya.github.io/turbowarp-title-menu/samples/choose-menu-action.sb3)
+[Open in TurboWarp Plus Editor](https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=en&project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-title-menu%2Fsamples%2Fchoose-menu-action.sb3) · [Download SB3](https://kubohiroya.github.io/turbowarp-title-menu/samples/choose-menu-action.sb3)
 
 Click the green flag, then choose **Hello**; `Selected action` becomes `Hello`. Choose **Close** to close the menu.
 
-In the official TurboWarp Editor, enable **Run extension without sandbox** and choose **Allow**. The SB3 embeds this repository’s distributed JavaScript. App Shell is bundled; no additional host is required.
+The SB3 embeds this repository’s distributed JavaScript. App Shell is bundled; no additional host is required.
 
 ## What it does
 
