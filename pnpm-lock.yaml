@@ -19,11 +19,11 @@ importers:
         specifier: ^9.39.5
         version: 9.39.5
       '@kubohiroya/turbowarp-extension-manifest':
-        specifier: ^0.10.2
-        version: 0.10.2
+        specifier: ^0.11.0
+        version: 0.11.0
       '@kubohiroya/vite-plugin-turbowarp-extension':
-        specifier: ^1.0.2
-        version: 1.0.2(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.1))
+        specifier: ^1.1.0
+        version: 1.1.0(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.1))
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1
@@ -279,12 +279,12 @@ packages:
     resolution: {integrity: sha512-SaoeVctcDGupCs73X46Q/vhZLVCMNt+GztX2JYMwr7XSaV17/RuTu+FwCFynBWWtibF8OggGuHzfY74zWUojnw==}
     engines: {node: ^22.18.0 || >=24}
 
-  '@kubohiroya/turbowarp-extension-manifest@0.10.2':
-    resolution: {integrity: sha512-EnCeCZOUzMxSZQcWH1JTgDcvehRy5VtQ/GZYQfTZuSbMorwStfcb+26dMPUQSzSnWsSIAsOECUMZARAxFrQ+hg==}
+  '@kubohiroya/turbowarp-extension-manifest@0.11.0':
+    resolution: {integrity: sha512-xGhuZG537xNeyxaNGO9RIY/O7bqkVLHSZR2Dmy79mE7Iq15HurZ4XGiHVzAKAIJIGodcpB62Q4LZEy3aFt9RFg==}
     engines: {node: ^22.18.0 || >=24}
 
-  '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2':
-    resolution: {integrity: sha512-c3AeEipcNXqu8lkESJnjHGBkvGmrpeUcDMb0Itwx4A0zA7ixibTwaVb8n6Mk+Kqdl+vbHwV6i/U34L2F0HTMhA==}
+  '@kubohiroya/vite-plugin-turbowarp-extension@1.1.0':
+    resolution: {integrity: sha512-9nW3psSGljSiMtdV2q8k2VvqMk2oJZ2yzZ4XifyocbMtCBRzmV8mg6m+1Z67RyPQ5WtG8ARHJymvVQIP892D8g==}
     engines: {node: ^22.18.0 || >=24}
     peerDependencies:
       vite: '>=8.0.0'
@@ -1259,9 +1259,9 @@ snapshots:
 
   '@kubohiroya/turbowarp-extension-loader@0.19.2': {}
 
-  '@kubohiroya/turbowarp-extension-manifest@0.10.2': {}
+  '@kubohiroya/turbowarp-extension-manifest@0.11.0': {}
 
-  '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.1))':
+  '@kubohiroya/vite-plugin-turbowarp-extension@1.1.0(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.1))':
     dependencies:
       acorn: 8.18.0
       magic-string: 1.4.5
