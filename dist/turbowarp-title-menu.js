@@ -3,6 +3,9 @@
 // Description: Reusable title, application menu, and DSL source storage controls for TurboWarp.
 // By: Hiroya Kubo
 // License: MPL-2.0
+// Version: 0.11.3
+// Package: @kubohiroya/turbowarp-title-menu
+// Repository: https://github.com/kubohiroya/turbowarp-title-menu
 
 (function (Scratch) {
   'use strict';
