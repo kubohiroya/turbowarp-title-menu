@@ -159,7 +159,7 @@ Enables or disables one application menu action.
 |---|---|
 | Type | Command |
 | Opcode | `setAppMenuActionEnabled` |
-| `ACTION` | String, default: `undefined` |
+| `ACTION` | String |
 | `ENABLED` | Boolean, default: `true` |
 
 ### `when app menu action [ACTION] selected`
@@ -170,7 +170,7 @@ Runs when the operator selects the named application menu action.
 |---|---|
 | Type | Hat |
 | Opcode | `whenAppMenuActionSelected` |
-| `ACTION` | String, default: `undefined` |
+| `ACTION` | String |
 
 ### `show DSL file manager`
 
